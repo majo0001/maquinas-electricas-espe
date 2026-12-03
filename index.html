@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Máquinas Eléctricas · Herramientas interactivas</title>
+<meta name="description" content="Simulaciones de apoyo para la asignatura de Máquinas Eléctricas. Ing. Francklin Sánchez.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/*
+VOICE   sobrio, académico, como la página de un curso universitario
+IDEA    la lámina de un manual de máquinas: dibujo técnico a línea sobre verde
+PICTURE transformador acorazado y onda senoidal en la franja superior; un dibujo pequeño por herramienta
+COLOUR  verde institucional, blanco, gris cálido; nada más
+LAYOUT  franja de título a todo el ancho, luego cada unidad como lista con dibujo, tema y nombre
+*/
+:root{color-scheme:light dark;
+  --bg:light-dark(#f4f5f2,#101411);--card:light-dark(#fff,#181d19);--ink:light-dark(#1d2620,#e6ebe5);
+  --muted:light-dark(#5b665e,#9fa9a1);--line:light-dark(#dde2db,#2c352e);
+  --green:#1f4d26;--green2:light-dark(#2d6b35,#8fc488);--soft:light-dark(#eaf1e8,#1d2a1f);
+  --display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--body);overflow-x:clip}
+a{color:inherit}
+
+.top{background:#fff;border-bottom:4px solid #c8102e}
+.top-in{max-width:1040px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.top img{display:block;height:58px;width:auto}
+.top span{font:600 18px/1.2 var(--display);color:#1f4d26;letter-spacing:.01em}
+.hero{background:var(--green);color:#fff;position:relative;overflow:hidden}
+.hero-in{max-width:1040px;margin:0 auto;padding:clamp(36px,6vw,72px) 20px clamp(40px,6vw,76px);
+  display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:center}
+.uni{margin:0 0 14px;font-size:15px;color:#cfe3cc}
+h1{margin:0;font:700 clamp(44px,7vw,76px)/.95 var(--display);text-wrap:balance}
+h1 span{display:block;font-weight:500;font-size:.5em;line-height:1.2;color:#cfe3cc;margin-top:10px}
+.prof{margin:22px 0 0;font-size:17px}
+.prof b{font-weight:600}
+.hero svg{width:100%;height:auto;display:block}
+.wave{position:absolute;left:0;right:0;bottom:0;height:46px;width:100%;opacity:.35}
+
+main{max-width:1040px;margin:0 auto;padding:44px 20px 24px}
+.intro{margin:0 0 8px;max-width:62ch;font-size:17px;color:var(--muted)}
+section{margin-top:40px}
+h2{margin:0 0 4px;font:600 34px/1.1 var(--display);color:var(--green2)}
+.sub{margin:0 0 16px;color:var(--muted)}
+.list{display:grid;gap:12px}
+.item{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:20px;align-items:center;
+  background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 20px;text-decoration:none;
+  transition:border-color .15s,box-shadow .15s}
+.item:hover{border-color:var(--green2);box-shadow:0 6px 20px rgba(20,40,24,.10)}
+.item:focus-visible{outline:3px solid var(--green2);outline-offset:2px}
+.pic{width:84px;height:84px;border-radius:10px;background:var(--soft);display:grid;place-items:center}
+.pic svg{width:64px;height:64px;stroke:var(--green2);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tema{display:block;font-size:14px;color:var(--muted)}
+.name{display:block;font:600 25px/1.15 var(--display);margin:2px 0 4px}
+.desc{display:block;font-size:15px;color:var(--muted);max-width:60ch}
+.go{font-weight:500;font-size:15px;color:var(--green2);white-space:nowrap}
+
+footer{max-width:1040px;margin:48px auto 0;padding:20px 20px 40px;border-top:1px solid var(--line);
+  display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px 24px;font-size:14px;color:var(--muted)}
+footer span{text-align:right}
+.flogo{height:44px;width:auto;background:#fff;border-radius:6px;padding:4px 8px}
+@media(max-width:600px){.top img{height:44px}.top span{display:none}footer span{text-align:left}}
+
+@media(max-width:760px){.hero-in{grid-template-columns:minmax(0,1fr)}.hero-pic{max-width:420px}}
+@media(max-width:600px){.item{grid-template-columns:64px minmax(0,1fr);gap:14px;padding:14px}
+  .pic{width:64px;height:64px}.pic svg{width:48px;height:48px}.go{display:none}.name{font-size:22px}}
+@media(prefers-reduced-motion:no-preference){.hero-pic .flux{stroke-dasharray:6 8;animation:f 2.4s linear infinite}}
+@keyframes f{to{stroke-dashoffset:-28}}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="top-in">
+    <img src="img/logo_espe.png" alt="Universidad de las Fuerzas Armadas ESPE" width="554" height="160">
+    <span>Asignatura de Máquinas Eléctricas</span>
+  </div>
+</div>
+
+<header class="hero">
+  <div class="hero-in">
+    <div>
+      <p class="uni">Material de apoyo para el curso</p>
+      <h1>Máquinas Eléctricas<span>Herramientas interactivas</span></h1>
+      <p class="prof">Ing. <b>Francklin Sánchez</b></p>
+    </div>
+    <div class="hero-pic" aria-hidden="true">
+      <svg viewBox="0 0 420 260" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round">
+        <!-- núcleo acorazado en perspectiva -->
+        <path d="M70 40h280v190H70z" stroke-opacity=".95"/>
+        <path d="M70 40l26-22h280l-26 22M350 40l26-22v190l-26 22" stroke-opacity=".6"/>
+        <path d="M120 80h70v110h-70zM230 80h70v110h-70z" stroke-opacity=".95"/>
+        <path d="M190 80l10-8v110l-10 8M300 80l10-8v110" stroke-opacity=".45"/>
+        <!-- devanados sobre la columna central -->
+        <g stroke="#cfe3cc" stroke-width="2.4">
+          <rect x="176" y="70" width="68" height="130" rx="8"/>
+          <path d="M176 92h68M176 112h68M176 132h68M176 152h68M176 172h68"/>
+        </g>
+        <!-- flujo -->
+        <g class="flux" stroke="#9fd39a" stroke-width="1.8">
+          <path d="M210 60H95v150h115M210 60h115v150H210"/>
+        </g>
+        <!-- terminales -->
+        <path d="M188 70V50h-36M232 70V50h36" stroke-opacity=".8"/>
+        <circle cx="148" cy="50" r="4" fill="#fff"/><circle cx="272" cy="50" r="4" fill="#fff"/>
+      </svg>
+    </div>
+  </div>
+  <svg class="wave" viewBox="0 0 1200 46" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 23 C50 0 100 0 150 23 S250 46 300 23 400 0 450 23 550 46 600 23 700 0 750 23 850 46 900 23 1000 0 1050 23 1150 46 1200 23" stroke="#fff" stroke-width="2" fill="none"/>
+  </svg>
+</header>
+
+<main>
+  <p class="intro">Simulaciones de apoyo para la asignatura. Cada una acompaña un tema de clase: se puede mover los parámetros y ver al instante cómo responde la máquina.</p>
+
+  <section aria-labelledby="u1">
+    <h2 id="u1">Unidad 1</h2>
+    <p class="sub">Fundamentos y transformadores</p>
+    <div class="list">
+      <a class="item" href="perdidas-nucleo/index.html">
+        <span class="pic"><svg viewBox="0 0 64 64"><path d="M10 8v46h46"/><circle cx="18" cy="44" r="2.6"/><circle cx="27" cy="37" r="2.6"/><circle cx="36" cy="29" r="2.6"/><circle cx="45" cy="21" r="2.6"/><path d="M13 48 52 15"/></svg></span>
+        <span><span class="tema">Tema 1.2.6 · Separación de pérdidas en el núcleo</span>
+          <span class="name">Core Loss Separation Lab</span>
+          <span class="desc">Ensayos de vacío que separan las pérdidas por histéresis y por corrientes de Foucault.</span></span>
+        <span class="go">Abrir</span>
+      </a>
+      <a class="item" href="grupos-vectoriales/index.html">
+        <span class="pic"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="23"/><path d="M32 32V14M32 32l13 9"/><path d="M32 6v4M58 32h-4M32 58v-4M6 32h4"/></svg></span>
+        <span><span class="tema">Transformadores trifásicos · Grupos vectoriales</span>
+          <span class="name">Transformer Vector Group Simulator</span>
+          <span class="desc">Conexiones estrella y triángulo, diagramas fasoriales e índice horario.</span></span>
+        <span class="go">Abrir</span>
+      </a>
+    </div>
+  </section>
+
+  <section aria-labelledby="u2">
+    <h2 id="u2">Unidad 2</h2>
+    <p class="sub">Conversión electromecánica y máquinas rotativas</p>
+    <div class="list">
+      <a class="item" href="fuerza-embolo/index.html">
+        <span class="pic"><svg viewBox="0 0 64 64"><path d="M8 12h30v14h-8v-6H16v24h14v-6h8v14H8z"/><rect x="34" y="27" width="24" height="10" rx="1"/><path d="M50 32h-9M44 29l-3 3 3 3"/></svg></span>
+        <span><span class="tema">Clase 15 · Inductancia y fuerza en un émbolo</span>
+          <span class="name">Plunger Inductance and Force</span>
+          <span class="desc">Cómo cambia la inductancia con la posición y cómo su pendiente produce la fuerza.</span></span>
+        <span class="go">Abrir</span>
+      </a>
+      <a class="item" href="campo-giratorio/index.html">
+        <span class="pic"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="24"/><circle cx="32" cy="32" r="13"/><path d="M32 32l9-9"/><path d="M50 18a22 22 0 0 1 5 10M55 28l-1-6-5 3"/></svg></span>
+        <span><span class="tema">Clase 17 · Campo magnético giratorio</span>
+          <span class="name">Rotating Field Lab</span>
+          <span class="desc">Fuerza magnetomotriz de un devanado, campo giratorio trifásico y rotores síncrono y de inducción.</span></span>
+        <span class="go">Abrir</span>
+      </a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <img class="flogo" src="img/logo_espe.png" alt="Universidad de las Fuerzas Armadas ESPE" width="554" height="160">
+  <span>Máquinas Eléctricas · Universidad de las Fuerzas Armadas ESPE<br>© 2026 Ing. Francklin Sánchez</span>
+</footer>
+
+</body>
+</html>
