@@ -1,0 +1,371 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Plunger Inductance and Force</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<style>
+/* Layout: a lab bench. Device on the left, its two graphs on the right, instrument readouts under them, short notes last. */
+:root{
+  --bg:#f3f5f1; --surface:#ffffff; --ink:#1f2a24; --muted:#56655c; --line:#d3dbd2;
+  --steel:#c8cfca; --steel-edge:#87938c; --plunger:#a9b9c9;
+  --accent:#285a2d; --on-accent:#ffffff; --flux:#143c6e; --force:#be2828; --copper:#b87333;
+  --display:"Barlow Semi Condensed","Arial Narrow",Arial,sans-serif;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#121815; --surface:#1a221e; --ink:#e6ece7; --muted:#a1b1a7; --line:#34423a;
+  --steel:#3c4842; --steel-edge:#74837a; --plunger:#4d5e70;
+  --accent:#a9c592; --on-accent:#16201a; --flux:#93bdf0; --force:#ff8378; --copper:#dd9d60;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#121815; --surface:#1a221e; --ink:#e6ece7; --muted:#a1b1a7; --line:#34423a;
+  --steel:#3c4842; --steel-edge:#74837a; --plunger:#4d5e70;
+  --accent:#a9c592; --on-accent:#16201a; --flux:#93bdf0; --force:#ff8378; --copper:#dd9d60;
+  color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans)}
+.page{max-width:1160px;margin-inline:auto;padding-block:24px 40px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:grid;gap:20px}
+.page>*{min-width:0}
+.eyebrow{margin:0;font:500 12px/1.3 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+h1{margin:4px 0 6px;font:600 clamp(30px,5vw,42px)/1.05 var(--display);color:var(--accent);text-wrap:balance}
+.lead{margin:0;max-width:65ch}
+figure{margin:0}
+.bench{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:16px;
+  display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px 24px}
+.bench>*{min-width:0}
+.bench svg{display:block;width:100%;height:auto}
+.plots{display:grid;gap:12px;align-content:start}
+.plots figcaption{font:600 15px/1.2 var(--display);letter-spacing:.01em;margin-bottom:2px}
+#status{margin-top:8px;min-height:3em;font-size:15px;color:var(--muted)}
+.key{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;color:var(--muted)}
+.key li{display:flex;align-items:center;gap:6px;min-width:0}
+.bench .key svg{width:40px;height:12px;flex:none}
+.controls{grid-column:1/-1;border-top:1px solid var(--line);padding-top:14px;
+  display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:12px 24px;align-items:end}
+.buttons{display:flex;flex-wrap:wrap;gap:8px}
+button{font:600 15px/1 var(--sans);padding:11px 14px;border-radius:4px;border:1px solid var(--accent);
+  background:var(--accent);color:var(--on-accent);cursor:pointer}
+button.ghost{background:transparent;color:var(--accent)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--flux);outline-offset:2px}
+.slider{display:grid;gap:4px;min-width:0}
+.slider label{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.slider output{font:500 14px var(--mono)}
+input[type=range]{width:100%;accent-color:var(--accent);margin:0}
+.readouts{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-block:1px solid var(--line)}
+.readouts div{padding:10px 12px;display:grid;gap:2px;align-content:start;min-width:0;border-left:1px solid var(--line)}
+.readouts div:first-child{border-left:0}
+.readouts span{font-size:13px;color:var(--muted)}
+.readouts b{font:500 22px/1.15 var(--mono);font-variant-numeric:tabular-nums}
+.readouts small{font:400 12px var(--mono);color:var(--muted)}
+#rf{color:var(--force)}
+.notes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 40px}
+.notes>*{min-width:0}
+h2{margin:0 0 8px;font:600 22px/1.15 var(--display);color:var(--accent)}
+ol{margin:0;padding-left:1.3em;display:grid;gap:6px;max-width:62ch}
+dl{margin:0;display:grid;gap:10px;max-width:62ch}
+dt{font-weight:600}
+dd{margin:0}
+.eq{font-family:var(--sans);white-space:nowrap}
+.source{margin:0;font-size:13px;color:var(--muted);max-width:90ch;border-top:1px solid var(--line);padding-top:10px}
+svg text{font-family:var(--sans);font-size:14px;fill:var(--ink)}
+svg .m{fill:var(--muted)}
+svg .it{font-style:italic}
+svg .r{fill:var(--force)}
+svg .tick{font-family:var(--mono);font-size:12px;fill:var(--muted)}
+svg .sm{font-size:12px}
+@media (max-width:880px){
+  .bench{grid-template-columns:minmax(0,1fr)}
+  .controls{grid-template-columns:minmax(0,1fr)}
+  .readouts{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .readouts div:nth-child(4){border-left:0}
+  .readouts div:nth-child(n+4){border-top:1px solid var(--line)}
+  .notes{grid-template-columns:minmax(0,1fr)}
+  .plots{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:420px){.readouts b{font-size:18px}}
+@media (max-width:520px){#dev text{font-size:20px}#dev text.sm{font-size:18px}}
+</style>
+
+<div class="page">
+  <header>
+    <p class="eyebrow">Electrical Machines · Class 15 · Fitzgerald Fig. 3.3b and Ex. 3.3</p>
+    <h1>Plunger Inductance and Force</h1>
+    <p class="lead">Watch the plunger move. As it leaves the gap, the inductance falls. The slope of that curve sets the force.</p>
+  </header>
+
+  <section class="bench" aria-label="Interactive device">
+    <figure>
+      <svg id="dev" viewBox="0 0 620 322" role="img" aria-label="Fixed C-shaped core with a coil and a movable plunger in the air gap">
+        <defs>
+          <marker id="aR" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--force)"/></marker>
+          <marker id="aI" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--ink)"/></marker>
+          <marker id="aM" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker>
+        </defs>
+        <text x="250" y="20" text-anchor="middle" class="m">Core and coil (fixed)</text>
+        <path d="M120 30H380V130H316V94H184V236H316V200H380V300H120Z" style="fill:var(--steel);stroke:var(--steel-edge)" stroke-width="1.5"/>
+        <rect id="plunger" x="340" y="133" width="160" height="64" rx="2" style="fill:var(--plunger);stroke:var(--steel-edge)" stroke-width="1.5"/>
+        <g id="flux" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="stroke:var(--flux)"></g>
+        <!-- electrical side -->
+        <g fill="none" stroke-width="1.6" style="stroke:var(--ink)">
+          <path d="M16 70H34l4-8 8 16 8-16 8 16 8-16 4 8H92V100H112"/>
+          <path d="M16 262H92V232H112"/>
+        </g>
+        <g fill="none" stroke-width="6" stroke-linecap="round" style="stroke:var(--copper)">
+          <path d="M110 100L194 106M110 126L194 132M110 152L194 158M110 178L194 184M110 204L194 210M110 230L194 236"/>
+        </g>
+        <circle cx="12" cy="70" r="4" fill="none" stroke-width="1.6" style="stroke:var(--ink)"/>
+        <circle cx="12" cy="262" r="4" fill="none" stroke-width="1.6" style="stroke:var(--ink)"/>
+        <text x="12" y="55" text-anchor="middle">+</text><text x="12" y="286" text-anchor="middle">−</text>
+        <text x="12" y="170" text-anchor="middle" class="it">v</text>
+        <text x="54" y="96" text-anchor="middle" class="it">R</text>
+        <text x="76" y="94" text-anchor="middle">+</text><text x="76" y="250" text-anchor="middle">−</text>
+        <text x="76" y="170" text-anchor="middle" class="it">e</text>
+        <line x1="24" y1="48" x2="62" y2="48" stroke-width="1.6" style="stroke:var(--ink)" marker-end="url(#aI)"/>
+        <text x="42" y="40" text-anchor="middle" class="it">i</text>
+        <!-- position reference -->
+        <rect x="308" y="150" width="4" height="30" style="fill:var(--muted)"/>
+        <line id="xArrow" y1="165" y2="165" x1="312" x2="340" stroke-width="1.6" style="stroke:var(--ink)" marker-end="url(#aI)"/>
+        <text id="xLabel" y="158" text-anchor="middle" class="it">x</text>
+        <!-- force on the plunger -->
+        <line id="fArrow" y1="165" y2="165" stroke-width="4" style="stroke:var(--force)" marker-end="url(#aR)"/>
+        <text id="fLabel" y="150" text-anchor="end" class="r sm">magnetic force</text>
+        <line id="refArrow" y1="165" y2="165" stroke-width="1.6" stroke-dasharray="4 3" style="stroke:var(--muted)" marker-end="url(#aM)"/>
+        <text id="refLabel" y="155" class="m sm it">+x</text>
+        <text id="pLabel" y="216" text-anchor="middle" class="sm">Plunger (moves)</text>
+      </svg>
+      <ul class="key" aria-label="Drawing key">
+        <li><svg viewBox="0 0 40 12" aria-hidden="true"><line x1="2" y1="6" x2="34" y2="6" stroke-width="1.6" stroke-dasharray="4 3" style="stroke:var(--muted)" marker-end="url(#aM)"/></svg><span>positive direction of <i>x</i> and <i>f</i><sub>fld</sub></span></li>
+        <li><svg viewBox="0 0 40 12" aria-hidden="true"><line x1="36" y1="6" x2="8" y2="6" stroke-width="2.6" style="stroke:var(--force)" marker-end="url(#aR)"/></svg><span>actual force on the plunger</span></li>
+        <li><svg viewBox="0 0 40 12" aria-hidden="true"><line x1="2" y1="6" x2="38" y2="6" stroke-width="1.7" stroke-dasharray="7 9" style="stroke:var(--flux)"/></svg><span>flux, grows with <i>L</i>·<i>i</i></span></li>
+      </ul>
+      <figcaption id="status" aria-live="polite"></figcaption>
+    </figure>
+
+    <div class="plots">
+      <figure><figcaption>Inductance falls as the plunger leaves</figcaption><svg id="plotL" viewBox="0 0 400 196" role="img" aria-label="Inductance against position"></svg></figure>
+      <figure><figcaption>Force follows the slope of that curve</figcaption><svg id="plotF" viewBox="0 0 400 196" role="img" aria-label="Force against position"></svg></figure>
+    </div>
+
+    <div class="controls">
+      <div class="buttons">
+        <button id="play" type="button">Pause</button>
+        <button id="rel" type="button" class="ghost">Release plunger</button>
+      </div>
+      <div class="slider">
+        <label for="xr"><span>Plunger position <i>x</i></span><output id="xo" for="xr"></output></label>
+        <input id="xr" type="range" min="0.2" max="1.8" step="0.01" value="1.2">
+      </div>
+      <div class="slider">
+        <label for="ir"><span>Coil current <i>i</i></span><output id="io" for="ir"></output></label>
+        <input id="ir" type="range" min="0" max="1.5" step="0.05" value="0.75">
+      </div>
+    </div>
+  </section>
+
+  <section class="readouts" aria-label="Values at the present position">
+    <div><span>Position <i>x</i></span><b id="rx"></b><small>cm</small></div>
+    <div><span>Inductance <i>L</i></span><b id="rL"></b><small>mH</small></div>
+    <div><span>Flux linkage <i>λ</i> = <i>Li</i></span><b id="rl"></b><small>mWb</small></div>
+    <div><span>Stored energy ½<i>Li</i>²</span><b id="rW"></b><small>mJ</small></div>
+    <div><span>Slope <i>dL/dx</i></span><b id="rd"></b><small>mH/cm</small></div>
+    <div><span>Force <i>f</i><sub>fld</sub></span><b id="rf"></b><small id="rs">N</small></div>
+  </section>
+
+  <section class="notes">
+    <div>
+      <h2>How the device works</h2>
+      <ol>
+        <li>Current in the coil drives flux around the fixed core.</li>
+        <li>The flux must cross the gap. Air is a poor path and the iron plunger is a good one.</li>
+        <li>With the plunger in the gap, reluctance is low and each ampere makes more flux, so <i>L</i> is large. With the plunger out, <i>L</i> is small.</li>
+        <li>The field pulls the plunger toward the position of larger <i>L</i>. That pull is the force <span class="eq"><i>f</i><sub>fld</sub> = (<i>i</i>²/2) <i>dL/dx</i></span>.</li>
+      </ol>
+    </div>
+    <div>
+      <h2>Your questions</h2>
+      <dl>
+        <dt>What is the moving part?</dt>
+        <dd>Only the plunger. The core and the coil stay fixed, and <i>x</i> is the plunger position.</dd>
+        <dt>Is <i>f</i><sub>fld</sub> the force we defined?</dt>
+        <dd>Yes. It is the magnetic force on the plunger, the same <i>f</i><sub>fld</sub> as in Eqs. 3.13 and 3.28.</dd>
+        <dt>Why does the book's arrow point right?</dt>
+        <dd>That arrow only marks the positive direction, +<i>x</i>. Here <i>L</i> falls as <i>x</i> grows, so <i>dL/dx</i> &lt; 0 and <i>f</i><sub>fld</sub> &lt; 0. The real force points left, into the gap.</dd>
+      </dl>
+    </div>
+  </section>
+
+  <p class="source">Data: the measured solenoid of Fitzgerald Ex. 3.3 (Table 3.1) and the book's fourth-order fit, used from 0.2 to 1.8 cm; 0.75 A is the book's current. The drawing follows Fig. 3.3b, is not to scale, and only illustrates that data. The force formula assumes no saturation. Release uses an assumed 1.5 kg mass and no friction, so it runs in slow motion.</p>
+</div>
+
+<script>
+(function(){
+  /* L(x) in mH with x in cm: fourth-order fit of Fitzgerald Table 3.1 */
+  var P=[0.138403,-1.02855,2.82401,-3.50099,2.81476];
+  var D=[4*P[0],3*P[1],2*P[2],P[3]];
+  var TX=[0,.2,.4,.6,.8,1,1.2,1.4,1.6,1.8,2], TL=[2.8,2.26,1.78,1.52,1.34,1.26,1.2,1.16,1.13,1.11,1.1];
+  function poly(c,x){return c.reduce(function(s,a){return s*x+a},0)}
+  function L(x){return poly(P,x)}
+  function dL(x){return poly(D,x)}
+  function force(x,i){return 0.1*i*i/2*dL(x)}       /* 1 mH/cm = 0.1 H/m; result in N */
+
+  var XMIN=.2,XMAX=1.8,T=9,M=1.5;
+  var reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var x=1.2,i=.75,v=0,mode='sweep',playing=!reduced,atStop=false;
+  var phi=Math.acos((x-1)/.8),dash=0,last=0;
+  var $=function(id){return document.getElementById(id)};
+  var NS='http://www.w3.org/2000/svg';
+  function el(p,t,a,txt){var e=document.createElementNS(NS,t);for(var k in a||{})e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;p.appendChild(e);return e}
+  function minus(s){return String(s).replace('-','−')}
+  function setA(e,a){for(var k in a)e.setAttribute(k,a[k])}
+
+  /* ---------- device ---------- */
+  var ORDER=[32,26,38,20,44,14,50,8,56];
+  var fluxG=$('flux');
+  var lines=ORDER.map(function(){return el(fluxG,'path',{'stroke-dasharray':'7 9'})});
+  function plungerX(x){return 312+46*x}
+  function fluxPath(d,xl){
+    var xL=120+d,xR=380-d,yT=30+d,yB=300-d,cross;
+    if(xR>=xl+3)cross='L'+xR+' 200';
+    else{var c=Math.min(xl+16,xR+72);cross='C'+c+' 152 '+c+' 178 '+xR+' 200'}
+    return 'M'+xL+' 165L'+xL+' '+yT+'L'+xR+' '+yT+'L'+xR+' 130'+cross+'L'+xR+' '+yB+'L'+xL+' '+yB+'Z';
+  }
+  var LREF=L(.2)*.75;
+  function drawDevice(){
+    var xl=plungerX(x),xr=xl+160,f=force(x,i);
+    $('plunger').setAttribute('x',xl);
+    var n=4.5*L(x)*i/LREF;
+    lines.forEach(function(p,k){
+      var op=k<Math.floor(n)?1:(k===Math.floor(n)?n-k:0);
+      p.style.opacity=op;
+      if(op>0){p.setAttribute('d',fluxPath(ORDER[k],xl));p.setAttribute('stroke-dashoffset',dash)}
+    });
+    setA($('xArrow'),{x2:Math.max(xl-1,316)});
+    $('xLabel').setAttribute('x',(312+xl)/2);
+    var len=150*Math.abs(f)/0.28, show=Math.abs(f)>0.0004;
+    var tail=xl+152;
+    setA($('fArrow'),{x1:tail,x2:tail-Math.max(len,10)});
+    $('fArrow').style.display=show?'':'none';
+    $('fLabel').style.display=show?'':'none';
+    $('fLabel').setAttribute('x',tail);
+    setA($('refArrow'),{x1:xr,x2:xr+34});
+    $('refLabel').setAttribute('x',xr+8);
+    $('pLabel').setAttribute('x',xl+124);
+  }
+
+  /* ---------- graphs ---------- */
+  var W=400,H=196,ml=62,mr=12,mt=8,mb=38;
+  function sx(v){return ml+v/2*(W-ml-mr)}
+  function xAxis(s,yBase){
+    [0,.5,1,1.5,2].forEach(function(t){
+      var e=el(s,'line',{x1:sx(t),x2:sx(t),y1:mt,y2:H-mb,'stroke-width':1});e.style.stroke='var(--line)';
+      el(s,'text',{x:sx(t),y:H-mb+16,'text-anchor':'middle','class':'tick'},t);
+    });
+    var t=el(s,'text',{x:(ml+W-mr)/2,y:H-5,'text-anchor':'middle','class':'m sm'});
+    var a=el(t,'tspan',{'class':'it'},'x');t.appendChild(document.createTextNode(' [cm]'));
+  }
+  function yLabel(s,str){el(s,'text',{x:-(mt+H-mb)/2,y:13,transform:'rotate(-90)','text-anchor':'middle','class':'m sm'},str)}
+
+  var sL=$('plotL');
+  function syL(v){return H-mb-v/3*(H-mt-mb)}
+  xAxis(sL);
+  [0,1,2,3].forEach(function(t){
+    var e=el(sL,'line',{x1:ml,x2:W-mr,y1:syL(t),y2:syL(t),'stroke-width':1});e.style.stroke='var(--line)';
+    el(sL,'text',{x:ml-6,y:syL(t)+4,'text-anchor':'end','class':'tick'},t);
+  });
+  yLabel(sL,'L [mH]');
+  var defs=el(sL,'defs');var cp=el(defs,'clipPath',{id:'clipL'});el(cp,'rect',{x:ml,y:mt,width:W-ml-mr,height:H-mt-mb});
+  var d='';for(var t=XMIN;t<=XMAX+1e-9;t+=.02)d+=(d?'L':'M')+sx(t).toFixed(1)+' '+syL(L(t)).toFixed(1);
+  var cL=el(sL,'path',{d:d,fill:'none','stroke-width':2.2});cL.style.stroke='var(--flux)';
+  TX.forEach(function(a,k){var c=el(sL,'circle',{cx:sx(a),cy:syL(TL[k]),r:3,'stroke-width':1.4});c.style.fill='var(--surface)';c.style.stroke='var(--flux)'});
+  el(sL,'text',{x:W-mr-6,y:mt+15,'text-anchor':'end','class':'m sm'},'circles: measured · line: fit');
+  var tan=el(sL,'line',{'clip-path':'url(#clipL)','stroke-width':2.4});tan.style.stroke='var(--force)';
+  var dotL=el(sL,'circle',{r:5.5,'stroke-width':2});dotL.style.fill='var(--force)';dotL.style.stroke='var(--surface)';
+  el(sL,'text',{x:W-mr-6,y:mt+31,'text-anchor':'end','class':'r sm'},'red line: slope dL/dx');
+
+  var sF=$('plotF'),gF=el(sF,'g'),dotF=null,syF=null,yMaxF=1;
+  xAxis(sF);yLabel(sF,'force [N]');
+  function niceStep(m){var p=Math.pow(10,Math.floor(Math.log10(m))),r=m/p;return (r<=1.5?.5:r<=3?1:r<=7?2:5)*p}
+  function drawF(){
+    while(gF.firstChild)gF.removeChild(gF.firstChild);
+    var top=Math.max(Math.abs(force(XMIN,i)),1e-3),step=niceStep(top);
+    yMaxF=step*Math.ceil(top*1.05/step);
+    var dec=Math.max(0,-Math.floor(Math.log10(step)));
+    syF=function(v){return mt+(-v/yMaxF)*(H-mt-mb)};
+    for(var k=0;k*step<=yMaxF+1e-12;k++){
+      var y=syF(-k*step);
+      var e=el(gF,'line',{x1:ml,x2:W-mr,y1:y,y2:y,'stroke-width':k?1:1.6});e.style.stroke=k?'var(--line)':'var(--muted)';
+      el(gF,'text',{x:ml-6,y:y+4,'text-anchor':'end','class':'tick'},k?minus((-k*step).toFixed(dec)):'0');
+    }
+    var d='';for(var t=XMIN;t<=XMAX+1e-9;t+=.02)d+=(d?'L':'M')+sx(t).toFixed(1)+' '+syF(force(t,i)).toFixed(1);
+    var c=el(gF,'path',{d:d,fill:'none','stroke-width':2.2});c.style.stroke='var(--force)';
+    el(gF,'text',{x:W-mr-6,y:H-mb-8,'text-anchor':'end','class':'m sm'},'negative: pulls into the gap');
+    dotF=el(gF,'circle',{r:5.5,'stroke-width':2});dotF.style.fill='var(--force)';dotF.style.stroke='var(--surface)';
+  }
+  function drawMarkers(){
+    var y=L(x),s=dL(x);
+    setA(dotL,{cx:sx(x),cy:syL(y)});
+    setA(tan,{x1:sx(x-.32),y1:syL(y-.32*s),x2:sx(x+.32),y2:syL(y+.32*s)});
+    setA(dotF,{cx:sx(x),cy:syF(force(x,i))});
+  }
+
+  /* ---------- text and controls ---------- */
+  var lastStatus='';
+  function status(){
+    var s;
+    if(i===0)s='With i = 0 there is no field and no force, so the plunger would stay where it is.';
+    else if(mode==='release'&&playing)s='Released: the magnetic force pulls the plunger into the gap (slow motion).';
+    else if(mode==='release'&&atStop)s='The plunger reached the end stop, where L is largest.';
+    else if(mode==='sweep'&&playing)s='Sweep at constant current: an outside hand moves the plunger in and out. Drag a slider or release the plunger.';
+    else s='Paused. The dot on each graph marks this position.';
+    if(s!==lastStatus){$('status').textContent=s;lastStatus=s}
+  }
+  function readouts(){
+    var f=force(x,i),l=L(x);
+    $('rx').textContent=x.toFixed(2);
+    $('rL').textContent=l.toFixed(3);
+    $('rl').textContent=(l*i).toFixed(3);
+    $('rW').textContent=(.5*l*i*i).toFixed(3);
+    $('rd').textContent=minus(dL(x).toFixed(2));
+    $('rf').textContent=minus(f.toFixed(4));
+    $('rs').textContent=i>0?'N, to the left':'N';
+    $('xo').textContent=x.toFixed(2)+' cm';
+    $('io').textContent=i.toFixed(2)+' A';
+    $('xr').value=x;
+    $('play').textContent=playing&&mode==='sweep'?'Pause':'Play sweep';
+  }
+  function render(){drawDevice();drawMarkers();readouts();status()}
+
+  $('xr').addEventListener('input',function(e){x=+e.target.value;mode='hold';playing=false;v=0;atStop=false;render()});
+  $('ir').addEventListener('input',function(e){i=+e.target.value;drawF();render()});
+  $('play').addEventListener('click',function(){
+    if(playing&&mode==='sweep')playing=false;
+    else{phi=Math.acos(Math.max(-1,Math.min(1,(x-1)/.8)));mode='sweep';playing=true;atStop=false}
+    render();
+  });
+  $('rel').addEventListener('click',function(){
+    if(x<XMIN+.05)x=XMAX;
+    mode='release';v=0;atStop=false;playing=true;render();
+  });
+
+  function frame(t){
+    var dt=last?Math.min(.05,(t-last)/1000):0;last=t;
+    if(playing){
+      if(mode==='sweep'){phi+=2*Math.PI*dt/T;x=1+.8*Math.cos(phi)}
+      else if(mode==='release'){
+        v+=force(x,i)/M*100*dt;x+=v*dt;           /* v in cm/s */
+        if(x<=XMIN){x=XMIN;v=0;playing=false;atStop=true}
+        if(x>XMAX)x=XMAX;
+      }
+    }
+    if(!reduced)dash-=dt*i*44;
+    render();
+    requestAnimationFrame(frame);
+  }
+  drawF();render();
+  requestAnimationFrame(frame);
+})();
+</script>
+
+</body></html>

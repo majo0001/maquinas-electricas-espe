@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transformer vector group simulator</title>
+<style>
+/* Estilos minimos para que la herramienta funcione de forma autonoma
+   (sustituyen al envoltorio de la interfaz donde fue creada). */
+:root{
+  color-scheme:light dark;
+  --text-primary:#141413; --text-secondary:#52514e; --text-muted:#898781;
+  --surface-0:#f9f9f7; --surface-1:#fcfcfb; --surface-2:#ffffff;
+  --border:rgba(11,11,11,.10); --border-strong:rgba(11,11,11,.20);
+  --bg-accent:#cde2fb; --text-accent:#184f95; --border-accent:#86b6ef;
+  --p:var(--text-primary); --s:var(--text-secondary); --t:var(--text-muted);
+  --bg2:var(--surface-1); --b:var(--border-strong);
+}
+@media (prefers-color-scheme:dark){:root{
+  --text-primary:#f0efec; --text-secondary:#c3c2b7; --text-muted:#898781;
+  --surface-0:#0b0b0b; --surface-1:#151515; --surface-2:#1a1a19;
+  --border:rgba(255,255,255,.10); --border-strong:rgba(255,255,255,.20);
+  --bg-accent:#032042; --text-accent:#6da7ec; --border-accent:#0d366b;
+}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--surface-1);color:var(--text-primary);padding:16px;max-width:760px;margin:0 auto}
+.t{font-size:14px;fill:var(--p)}
+.ts{font-size:12px;fill:var(--s)}
+.th{font-size:14px;fill:var(--p);font-weight:500}
+rect.c-gray{fill:light-dark(#f1efe8,#444441);stroke:light-dark(#5f5e5a,#b4b2a9)}
+button{font-family:inherit;padding:8px 16px;font-size:14px;background:transparent;color:var(--text-primary);border:.5px solid var(--border-strong);border-radius:8px;cursor:pointer;transition:background .15s,transform .1s}
+button:hover{background:var(--surface-0)}
+button:active{background:var(--border);transform:scale(.98)}
+svg{display:block;max-width:100%;height:auto}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+</style></head><body>
+<div id="vis-container"><h2 class="sr-only">Transformer vector group simulator: choose star or delta windings and the LV winding sense to see the wiring, phasors, clock number and waveforms.</h2>
+<style>
+.r{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 8px}
+.l{font-size:13px;color:var(--text-secondary);min-width:118px}
+.g{display:flex;flex-wrap:wrap;gap:6px}
+.g button{font-size:13px;padding:4px 10px}
+.g button.on{background:var(--bg-accent);color:var(--text-accent);border-color:var(--border-accent)}
+.lg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px;color:var(--text-secondary);margin:2px 0 14px}
+.sw{display:inline-block;width:16px;height:3px;vertical-align:middle;margin-right:5px;border-radius:2px}
+</style>
+<div class="r"><span class="l">HV winding</span><div class="g" id="hv"></div></div>
+<div class="r"><span class="l">LV winding</span><div class="g" id="lv"></div></div>
+<div class="r"><span class="l">LV winding sense</span><div class="g" id="rev"></div></div>
+<div class="r" style="margin-bottom:14px"><span class="l">Or pick a code</span><div class="g" id="pre"></div></div>
+<svg id="w" width="100%" viewBox="0 0 680 345" role="img" aria-label="Coils on the three core limbs and how they are connected"></svg>
+<div class="lg"><span><span class="sw" style="background:#7F77DD"></span>Limb A coils</span><span><span class="sw" style="background:#1D9E75"></span>Limb B coils</span><span><span class="sw" style="background:#D85A30"></span>Limb C coils</span><span>Dot = winding start (dotted ends go positive together)</span></div>
+<svg id="p" width="100%" viewBox="0 0 680 250" role="img" aria-label="HV and LV phasor diagrams and the clock reading"></svg>
+<div class="lg"><span>Arrow = coil voltage, end 2 to end 1</span><span>Dashed = centre to terminal</span><span><span class="sw" style="background:var(--text-secondary)"></span>HV terminal A</span><span><span class="sw" style="background:#378ADD"></span>LV terminal a</span></div>
+<div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:0 0 6px"><span id="code" style="font-size:24px;font-weight:500"></span><span id="txt" style="font-size:14px;color:var(--text-secondary)"></span></div>
+<svg id="v" width="100%" viewBox="0 0 680 155" role="img" aria-label="Voltage waveforms of terminal A and terminal a"></svg>
+<div class="lg"><span>Add n (or N) when the star point is brought out, e.g. Dyn11</span></div>
+<script>
+const D=Math.PI/180,COL=['#7F77DD','#1D9E75','#D85A30'],BLU='#378ADD',XS=[190,340,490];
+const S={hv:'D1',lv:'Y',rev:0};
+const OPT={hv:[['Y','Star Y'],['D1','Delta D: A2–B1'],['D2','Delta D: A2–C1']],lv:[['Y','Star y'],['D1','Delta d: a2–b1'],['D2','Delta d: a2–c1']],rev:[['0','Same as HV'],['1','Reversed']]};
+const PRE=['Yy0','Yy6','Yd1','Yd5','Yd7','Yd11','Dy1','Dy5','Dy7','Dy11','Dd0','Dd6'];
+const f=n=>(+n).toFixed(1),u=t=>[Math.sin(t*D),-Math.cos(t*D)],sub=(a,b)=>[a[0]-b[0],a[1]-b[1]];
+const ang=p=>(Math.atan2(p[0],-p[1])/D+360)%360;
+const rot=(p,a)=>{const c=Math.cos(a*D),s=Math.sin(a*D);return[p[0]*c-p[1]*s,p[0]*s+p[1]*c]};
+const MK=id=>`<defs><marker id="${id}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>`;
+function build(c,rv){
+  const e=[0,120,240].map(t=>u(t+(rv?180:0)));let P,X;
+  if(c==='Y'){P=e;X=[[0,0],[0,0],[0,0]];}
+  else if(c==='D1'){const A=[0,0],B=sub(A,e[0]),C=sub(B,e[1]);P=[A,B,C];X=[B,C,A];}
+  else{const A=[0,0],C=sub(A,e[0]),B=sub(C,e[2]);P=[A,B,C];X=[C,A,B];}
+  const g=[0,1].map(i=>(P[0][i]+P[1][i]+P[2][i])/3);
+  P=P.map(p=>sub(p,g));X=X.map(p=>sub(p,g));
+  const r=Math.hypot(P[0][0],P[0][1]);P=P.map(p=>[p[0]/r,p[1]/r]);X=X.map(p=>[p[0]/r,p[1]/r]);
+  return{P,X,a:ang(P[0]),star:c==='Y'};
+}
+function calc(h,l,rv){const H=build(h,0),L=build(l,rv),k=Math.round(((L.a-H.a+720)%360)/30)%12;return{H,L,k,code:(h==='Y'?'Y':'D')+(l==='Y'?'y':'d')+k};}
+function block(c,yT,nm,rv){
+  const yB=yT+56,yt=yT-40,[a,b,cc]=XS,g1=(a+b)/2,g2=(b+cc)/2,dot=(x,y)=>`<circle cx="${x}" cy="${y}" r="2.5" fill="var(--p)"/>`;
+  let w='',s='',j=[];
+  XS.forEach((x,k)=>{
+    let d=`M${x} ${yT}`;for(let i=0;i<4;i++)d+='a7 7 0 0 1 0 14';
+    s+=`<path d="${d}" fill="none" stroke="${COL[k]}" stroke-width="2.2"/>`+dot(x-6,rv?yB-5:yT+5);
+    s+=`<text class="ts" x="${x+13}" y="${yT+7}" dominant-baseline="central">${nm[k]}1</text><text class="ts" x="${x+13}" y="${yB-7}" dominant-baseline="central">${nm[k]}2</text>`;
+    s+=`<circle cx="${x}" cy="${yt}" r="4" fill="var(--bg2)" stroke="var(--p)" stroke-width="1"/><text class="th" x="${x+10}" y="${yt}" dominant-baseline="central">${nm[k]}</text>`;
+    w+=`M${x} ${yT}V${yt+4}`;
+  });
+  if(c==='Y'){XS.forEach(x=>w+=`M${x} ${yB}V${yB+16}`);w+=`M${a} ${yB+16}H${cc+30}`;j=[[b,yB+16],[cc,yB+16]];
+    s+=`<circle cx="${cc+34}" cy="${yB+16}" r="4" fill="var(--bg2)" stroke="var(--p)" stroke-width="1"/><text class="th" x="${cc+44}" y="${yB+16}" dominant-baseline="central">${nm[0]==='A'?'N':'n'}</text>`;}
+  else if(c==='D1'){w+=`M${a} ${yB}V${yB+12}H${g1}V${yT-12}H${b}M${b} ${yB}V${yB+12}H${g2}V${yT-12}H${cc}M${cc} ${yB}V${yB+22}H${a-40}V${yT-22}H${a}`;j=[[b,yT-12],[cc,yT-12],[a,yT-22]];}
+  else{w+=`M${b} ${yB}V${yB+12}H${g1}V${yT-12}H${a}M${cc} ${yB}V${yB+12}H${g2}V${yT-12}H${b}M${a} ${yB}V${yB+22}H${cc+40}V${yT-22}H${cc}`;j=[[a,yT-12],[b,yT-12],[cc,yT-22]];}
+  return `<path d="${w}" fill="none" stroke="var(--s)" stroke-width="1.2"/>`+s+j.map(p=>dot(p[0],p[1])).join('');
+}
+function wiring(){
+  let s='';
+  XS.forEach((x,k)=>s+=`<rect class="c-gray" x="${x-9}" y="64" width="18" height="232" rx="4" stroke-width="0.5"/><text class="ts" x="${x}" y="332" text-anchor="middle">Limb ${'ABC'[k]}</text>`);
+  s+=`<text class="th" x="44" y="102" dominant-baseline="central">HV</text><text class="th" x="44" y="258" dominant-baseline="central">LV</text>`;
+  return s+block(S.hv,74,'ABC',0)+block(S.lv,230,'abc',S.rev);
+}
+function ph(b,cx,rt,nm,tc){
+  const R=72,cy=138,M=p=>{const q=rot(p,rt);return[cx+R*q[0],cy+R*q[1]]};
+  const A=M(b.P[0]);let s=`<line x1="${cx}" y1="${cy}" x2="${f(A[0])}" y2="${f(A[1])}" stroke="${tc}" stroke-width="1.5" stroke-dasharray="4 4"/>`;
+  for(let k=0;k<3;k++){const p=M(b.X[k]),q=M(b.P[k]),o=rot(b.P[k],rt);
+    s+=`<line x1="${f(p[0])}" y1="${f(p[1])}" x2="${f(q[0])}" y2="${f(q[1])}" stroke="${COL[k]}" stroke-width="2.5" marker-end="url(#ap)"/>`;
+    s+=`<text class="th" x="${f(cx+(R+15)*o[0])}" y="${f(cy+(R+15)*o[1])}" text-anchor="middle" dominant-baseline="central">${nm[k]}</text>`;}
+  if(b.star){const o=rot(b.P[0],rt);s+=`<text class="ts" x="${f(cx-15*o[0])}" y="${f(cy-15*o[1])}" text-anchor="middle" dominant-baseline="central">${nm[0]==='A'?'N':'n'}</text>`;}
+  return s;
+}
+function clk(k){
+  const cx=567,cy=138,lag=k*30;let s=`<circle cx="${cx}" cy="${cy}" r="72" fill="none" stroke="var(--b)" stroke-width="1"/>`;
+  for(let n=1;n<=12;n++){const q=u(n*30),on=n%12===k;s+=`<text class="${on?'th':'ts'}" x="${f(cx+88*q[0])}" y="${f(cy+88*q[1])}" text-anchor="middle" dominant-baseline="central"${on?` style="fill:${BLU}"`:''}>${n}</text>`;}
+  if(lag){const e=u(lag);s+=`<path d="M${cx} ${cy-26}A26 26 0 ${lag>180?1:0} 1 ${f(cx+26*e[0])} ${f(cy+26*e[1])}" fill="none" stroke="${BLU}" stroke-width="1.2" stroke-dasharray="3 3"/>`;}
+  const e=u(lag);
+  s+=`<line x1="${cx}" y1="${cy}" x2="${cx}" y2="${cy-62}" stroke="var(--s)" stroke-width="3" stroke-linecap="round" marker-end="url(#ap)"/>`;
+  s+=`<line x1="${cx}" y1="${cy}" x2="${f(cx+48*e[0])}" y2="${f(cy+48*e[1])}" stroke="${BLU}" stroke-width="3" stroke-linecap="round" marker-end="url(#ap)"/>`;
+  return s+`<circle cx="${cx}" cy="${cy}" r="3" fill="var(--p)"/>`;
+}
+function wave(lag){
+  const X0=60,X1=640,YC=80,AM=42,px=d=>X0+(X1-X0)*d/720;
+  const path=sh=>{let d='';for(let i=0;i<=144;i++){const t=i*5;d+=(i?'L':'M')+f(px(t))+' '+f(YC-AM*Math.sin((t-sh)*D));}return d};
+  let s=`<line x1="${X0}" y1="${YC}" x2="${X1}" y2="${YC}" stroke="var(--b)" stroke-width="1"/>`;
+  [0,180,360,540,720].forEach(t=>s+=`<text class="ts" x="${f(px(t))}" y="${YC+AM+20}" text-anchor="middle">${t}°</text>`);
+  s+=`<path d="${path(0)}" fill="none" stroke="var(--s)" stroke-width="2.5"/><path d="${path(lag)}" fill="none" stroke="${BLU}" stroke-width="2"/>`;
+  const sd=lag>180?lag-360:lag,h=px(450),l=px(450+sd);
+  s+=`<circle cx="${f(h)}" cy="${YC-AM}" r="3.5" fill="var(--s)"/><circle cx="${f(l)}" cy="${YC-AM}" r="3.5" fill="${BLU}"/>`;
+  if(sd){s+=`<line x1="${f(h)}" y1="${YC-AM-12}" x2="${f(l)}" y2="${YC-AM-12}" stroke="${BLU}" stroke-width="1.5" marker-end="url(#av)"/><text class="ts" x="${f((h+l)/2)}" y="${YC-AM-24}" text-anchor="middle">a peaks ${Math.abs(sd)}° ${sd>0?'later (lags)':'earlier (leads)'}</text>`;}
+  else s+=`<text class="ts" x="${f(h)}" y="${YC-AM-18}" text-anchor="middle">In phase</text>`;
+  return s;
+}
+function draw(){
+  const R=calc(S.hv,S.lv,S.rev),rt=-R.H.a,lag=R.k*30;
+  document.getElementById('w').innerHTML=wiring();
+  document.getElementById('p').innerHTML=MK('ap')+`<text class="ts" x="113" y="14" text-anchor="middle">HV coil voltages</text><text class="ts" x="340" y="14" text-anchor="middle">LV coil voltages</text><text class="ts" x="567" y="14" text-anchor="middle">Clock reading</text>`+ph(R.H,113,rt,'ABC','var(--s)')+ph(R.L,340,rt,'abc',BLU)+clk(R.k);
+  document.getElementById('v').innerHTML=MK('av')+wave(lag);
+  document.getElementById('code').textContent=R.code;
+  document.getElementById('txt').textContent=`a points to ${R.k||12} o'clock, so a lags A by ${lag}°`+(lag>180?` (same as leading by ${360-lag}°)`:lag===0?' (in phase)':'');
+  ['hv','lv','rev'].forEach(key=>document.querySelectorAll('#'+key+' button').forEach(b=>b.classList.toggle('on',b.dataset.v===String(S[key]))));
+  document.querySelectorAll('#pre button').forEach(b=>b.classList.toggle('on',b.dataset.v===R.code));
+}
+['hv','lv','rev'].forEach(key=>{const el=document.getElementById(key);el.innerHTML=OPT[key].map(([v,t])=>`<button data-v="${v}">${t}</button>`).join('');el.onclick=e=>{const b=e.target.closest('button');if(!b)return;S[key]=key==='rev'?+b.dataset.v:b.dataset.v;draw();};});
+const pe=document.getElementById('pre');pe.innerHTML=PRE.map(c=>`<button data-v="${c}">${c}</button>`).join('');
+pe.onclick=e=>{const b=e.target.closest('button');if(!b)return;for(const h of['Y','D1','D2'])for(const l of['Y','D1','D2'])for(const r of[0,1])if(calc(h,l,r).code===b.dataset.v){S.hv=h;S.lv=l;S.rev=r;draw();return;}};
+draw();
+</script></div></body></html>

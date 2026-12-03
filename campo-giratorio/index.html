@@ -1,0 +1,557 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Rotating Field Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<style>
+/* Layout: masthead → tab bar → four panels (one visible, routed by #mmf / #angles / #field / #rotors).
+   Panel: lead → formula / controls → figure grid (cross-section | plot) → readouts → note.
+   Palette from the ESPE course slides: green accent; phases a/b/c = red/green/blue.
+   Field and rotor poles: amber = N (flux leaves the rotor), teal = S (flux enters it). */
+:root{
+  --font-display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --font-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --bg:#f3f5f1;--panel:#ffffff;--panel2:#eaf0e6;--fg:#21252b;--muted:#59625b;--line:#d3dace;--grid:#e7ece3;
+  --accent:#285a2d;--accentfg:#ffffff;--accentsoft:#dbe8d1;
+  --pa:#be2828;--pb:#2e7d32;--pc:#1f5fae;--res:#21252b;
+  --npole:#e0920f;--spole:#1fa092;--ink:#15191c;
+  --steel:#cdd3d7;--steel2:#a7b0b7;--rotor:#e1e6e9;
+  --copper:#b0662a;--warn:#9a5c00;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f1310;--panel:#171c18;--panel2:#1e271f;--fg:#e4eae2;--muted:#9ea99f;--line:#2f3830;--grid:#222a23;
+  --accent:#8fc488;--accentfg:#0c160d;--accentsoft:#253523;
+  --pa:#ff6b5e;--pb:#5fc468;--pc:#6aa5ff;--res:#f3f6f1;
+  --npole:#f0a53a;--spole:#3dbdb1;
+  --steel:#384147;--steel2:#56616a;--rotor:#2b3338;
+  --copper:#e0975a;--warn:#e9b45a;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1310;--panel:#171c18;--panel2:#1e271f;--fg:#e4eae2;--muted:#9ea99f;--line:#2f3830;--grid:#222a23;
+  --accent:#8fc488;--accentfg:#0c160d;--accentsoft:#253523;
+  --pa:#ff6b5e;--pb:#5fc468;--pc:#6aa5ff;--res:#f3f6f1;
+  --npole:#f0a53a;--spole:#3dbdb1;
+  --steel:#384147;--steel2:#56616a;--rotor:#2b3338;
+  --copper:#e0975a;--warn:#e9b45a;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:400 15px/1.55 var(--font-body);-webkit-font-smoothing:antialiased}
+.wrap{max-width:1200px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:22px 48px}
+.mast{display:grid;gap:6px;border-top:4px solid var(--accent);padding-top:14px}
+.eyebrow{margin:0;font:500 11.5px/1.3 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h1{margin:0;font:600 clamp(32px,5vw,46px)/1.02 var(--font-display);text-wrap:balance}
+.sub{margin:0;max-width:80ch;color:var(--muted)}
+.tabs{display:flex;gap:2px;overflow-x:auto;border-bottom:1px solid var(--line);margin-top:18px;scrollbar-width:thin}
+.tab{appearance:none;border:0;background:none;color:var(--muted);font:500 14px/1.2 var(--font-body);padding:12px 14px 10px;border-bottom:3px solid transparent;margin-bottom:-1px;white-space:nowrap;cursor:pointer}
+.tab:hover{color:var(--fg)}
+.tab[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent)}
+.tab b{font:600 13px var(--font-mono);color:var(--accent);margin-right:7px}
+.panel{display:grid;gap:14px;padding-top:18px}
+.panel>*{min-width:0}
+.lead{margin:0;max-width:78ch}
+.formula{font:500 17px/1.5 var(--font-body);background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:10px 14px;overflow-x:auto;white-space:nowrap}
+.formula mark{background:var(--accentsoft);color:var(--fg);padding:0 4px;border-radius:4px}
+.formula small{color:var(--muted);font-size:13px}
+.controls{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:flex-end;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.ctl{display:grid;gap:5px;min-width:0}
+.lbl{font:500 11px/1.25 var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.lbl output{color:var(--fg);text-transform:none;letter-spacing:0;font-weight:600}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel)}
+.seg button{appearance:none;border:0;border-right:1px solid var(--line);background:transparent;color:var(--fg);font:500 13px/1 var(--font-mono);padding:8px 11px;cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accentfg)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.btn{appearance:none;border:1px solid var(--line);background:var(--panel2);color:var(--fg);font:500 13px/1 var(--font-body);padding:8px 12px;border-radius:8px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accentfg);min-width:72px}
+input[type=range]{width:190px;max-width:100%;accent-color:var(--accent);margin:4px 0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.figs{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:14px;align-items:start}
+.figs.half{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.figs.auto{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+@media (max-width:860px){.figs,.figs.half{grid-template-columns:minmax(0,1fr)}}
+figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;gap:8px;min-width:0}
+figcaption{font-size:12.5px;line-height:1.45;color:var(--muted)}
+canvas{display:block;width:100%;max-width:100%}
+.readouts{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.ro{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}
+.ro.wide{grid-column:1/-1}
+.ro .k{font:500 11px/1.35 var(--font-mono);letter-spacing:.03em;color:var(--muted)}
+.ro .v{font:500 17px/1.35 var(--font-mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.ro.wide .v{font:400 14.5px/1.5 var(--font-body)}
+.note{background:var(--panel2);border-left:4px solid var(--accent);border-radius:0 10px 10px 0;padding:12px 16px;max-width:86ch}
+.note p{margin:0 0 8px}.note p:last-child{margin:0}
+.small{font-size:12.5px;color:var(--muted)}
+.split{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:14px;align-items:start}
+@media (max-width:860px){.split{grid-template-columns:minmax(0,1fr)}}
+.tblwrap{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;font:400 13.5px var(--font-mono);font-variant-numeric:tabular-nums}
+th,td{padding:7px 12px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font:500 11px var(--font-mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+tbody tr:last-child td{border-bottom:0}
+tr.on td{background:var(--accentsoft);font-weight:600}
+.sw{display:inline-block;width:16px;height:3px;border-radius:2px;background:var(--c,var(--fg));vertical-align:middle;margin:0 5px 0 2px}
+.sw.d{background:repeating-linear-gradient(90deg,var(--c,var(--fg)) 0 5px,transparent 5px 8px)}
+.warn{margin:0;color:var(--warn);font-weight:500}
+.foot{margin-top:28px;font-size:12.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+sub,sup{font-size:.72em}
+</style>
+
+<div class="wrap">
+<header class="mast">
+  <p class="eyebrow">ESPE · Electrical Machines · Unit 2 · Class 17 companion</p>
+  <h1>Rotating Field Lab</h1>
+  <p class="sub">Four steps: where the winding MMF formula comes from, why θ<sub>e</sub> = (p/2)θ<sub>m</sub>, how three phases make a rotating field, and how synchronous and induction rotors follow it. Equation numbers refer to Fitzgerald, <i>Electric Machinery</i>, 7th ed.</p>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="Lab sections">
+  <button class="tab" role="tab" id="tab-mmf" aria-controls="p-mmf" data-t="mmf"><b>1</b>MMF of one phase</button>
+  <button class="tab" role="tab" id="tab-angles" aria-controls="p-angles" data-t="angles"><b>2</b>Electrical vs mechanical angle</button>
+  <button class="tab" role="tab" id="tab-field" aria-controls="p-field" data-t="field"><b>3</b>Rotating field</button>
+  <button class="tab" role="tab" id="tab-rotors" aria-controls="p-rotors" data-t="rotors"><b>4</b>Synchronous vs induction</button>
+</nav>
+
+<!-- ============ TAB 1 ============ -->
+<section class="panel" id="p-mmf" role="tabpanel" aria-labelledby="tab-mmf">
+  <p class="lead">Build F<sub>a1</sub>(θ) = (4/π)(k<sub>w</sub>N<sub>ph</sub>/p) i<sub>a</sub> cos θ<sub>e</sub> one factor at a time. Each step adds one idea; the highlighted part is what that step adds.</p>
+  <div class="formula" id="t1-formula"></div>
+  <div class="controls">
+    <div class="ctl"><span class="lbl">Step</span>
+      <div class="seg" id="t1-step"><button data-v="1">1 One coil</button><button data-v="2">2 Fundamental</button><button data-v="3">3 Poles</button><button data-v="4">4 Distributed</button></div></div>
+    <div class="ctl"><label class="lbl" for="t1-i">Current i<sub>a</sub> <output id="t1-i-o"></output></label><input type="range" id="t1-i" min="-10" max="10" step="0.5" value="5"></div>
+    <div class="ctl" id="t1-c-probe"><label class="lbl" for="t1-probe">Ampère path at θ = <output id="t1-probe-o"></output></label><input type="range" id="t1-probe" min="0" max="359" step="1" value="30"></div>
+    <div class="ctl" id="t1-c-H"><label class="lbl" for="t1-H">Harmonics up to h = <output id="t1-H-o"></output></label><input type="range" id="t1-H" min="1" max="31" step="2" value="1"></div>
+    <div class="ctl" id="t1-c-p"><span class="lbl">Poles p</span><div class="seg" id="t1-p"><button data-v="2">2</button><button data-v="4">4</button><button data-v="6">6</button><button data-v="8">8</button></div></div>
+    <div class="ctl" id="t1-c-n"><label class="lbl" for="t1-n">Slots per pole per phase n = <output id="t1-n-o"></output></label><input type="range" id="t1-n" min="1" max="6" step="1" value="4"></div>
+    <div class="ctl" id="t1-c-m"><label class="lbl" for="t1-m">Short pitch, slots: <output id="t1-m-o"></output></label><input type="range" id="t1-m" min="0" max="4" step="1" value="0"></div>
+    <div class="ctl" id="t1-c-ex"><span class="lbl">Preset</span><button class="btn" id="t1-ex">Example 4.1 (k<sub>w</sub> = 0.958)</button></div>
+  </div>
+  <div class="figs">
+    <figure><canvas id="t1-sec" role="img" aria-label="Machine cross-section with the phase-a winding"></canvas><figcaption id="t1-sec-cap"></figcaption></figure>
+    <figure><canvas id="t1-dev" role="img" aria-label="Air-gap MMF plotted along the gap"></canvas><figcaption id="t1-dev-cap"></figcaption></figure>
+  </div>
+  <div class="figs auto" id="t1-extra">
+    <figure id="t1-f-ph"><canvas id="t1-ph" role="img" aria-label="Phasor sum of the coil fundamentals"></canvas><figcaption>Each coil's fundamental is a phasor; neighbours are γ apart. Dashed = arithmetic sum n. Black arrow = real sum n·k<sub>b</sub>.</figcaption></figure>
+    <figure id="t1-f-sp"><canvas id="t1-sp" role="img" aria-label="Harmonic content"></canvas><figcaption id="t1-sp-cap"></figcaption></figure>
+  </div>
+  <div class="readouts" id="t1-ro"></div>
+  <aside class="note" id="t1-note"></aside>
+</section>
+
+<!-- ============ TAB 2 ============ -->
+<section class="panel" id="p-angles" role="tabpanel" aria-labelledby="tab-angles" hidden>
+  <p class="lead">A rotor with p poles turns past phase coil a. Count how many electrical cycles the coil sees in one mechanical revolution.</p>
+  <div class="controls">
+    <div class="ctl"><span class="lbl">Poles p</span><div class="seg" id="t2-p"><button data-v="2">2</button><button data-v="4">4</button><button data-v="6">6</button><button data-v="8">8</button></div></div>
+    <div class="ctl"><span class="lbl">Motion</span><div class="row"><button class="btn primary" id="t2-play">Pause</button><button class="btn" id="t2-reset">Reset</button></div></div>
+    <div class="ctl"><label class="lbl" for="t2-th">Rotor angle θ<sub>m</sub> = <output id="t2-th-o"></output></label><input type="range" id="t2-th" min="0" max="359" step="1" value="0"></div>
+    <div class="ctl"><label class="lbl" for="t2-sp">Speed <output id="t2-sp-o"></output></label><input type="range" id="t2-sp" min="0.03" max="0.5" step="0.01" value="0.12"></div>
+  </div>
+  <div class="figs">
+    <figure><canvas id="t2-sec" role="img" aria-label="Rotor with p poles turning inside the phase-a coil"></canvas><figcaption>Copper: the p/2 coils of phase a, in series; they glow with the size of the induced voltage. Rotor poles: <span class="sw" style="--c:var(--npole)"></span>N, flux leaves the rotor; <span class="sw" style="--c:var(--spole)"></span>S, flux enters. The small dot marks pole 1.</figcaption></figure>
+    <figure><canvas id="t2-plot" role="img" aria-label="Flux linkage and voltage of coil a over one revolution"></canvas><figcaption><span class="sw" style="--c:var(--copper)"></span>λ<sub>a</sub> ∝ cos θ<sub>e</sub> &nbsp;<span class="sw d" style="--c:var(--accent)"></span>e<sub>a</sub> = dλ<sub>a</sub>/dt ∝ −sin θ<sub>e</sub>, over one mechanical revolution. Bottom axis θ<sub>m</sub>, top axis θ<sub>e</sub>; each band is one electrical cycle.</figcaption></figure>
+  </div>
+  <div class="readouts" id="t2-ro"></div>
+  <div class="split">
+    <div class="tblwrap"><table><thead><tr><th>Poles p</th><th>Cycles / rev</th><th>n<sub>s</sub> 50 Hz</th><th>n<sub>s</sub> 60 Hz</th></tr></thead><tbody id="t2-tb"></tbody></table></div>
+    <aside class="note">
+      <p><b>The rule.</b> One N–S pair passing the coil gives one full electrical cycle of λ and e. A 2-pole rotor has one pair: one cycle per revolution, so θ<sub>e</sub> = θ<sub>m</sub>. A p-pole rotor has p/2 pairs: θ<sub>e</sub> = (p/2)θ<sub>m</sub>, ω<sub>e</sub> = (p/2)ω<sub>m</sub>, f = (p/2)·n/60 (Eqs. 4.1–4.3).</p>
+      <p><b>Induction motors too.</b> The rule comes from the stator winding, so it holds in every ac machine: a p-pole stator fed at f makes a field turning at n<sub>s</sub> = 120f/p r/min (Eq. 4.44). A synchronous rotor locks to n<sub>s</sub>; an induction rotor runs a little slower, at (1 − s)n<sub>s</sub> (Tab 4).</p>
+    </aside>
+  </div>
+</section>
+
+<!-- ============ TAB 3 ============ -->
+<section class="panel" id="p-field" role="tabpanel" aria-labelledby="tab-field" hidden>
+  <p class="lead">Three coils 120° apart in space carry three currents 120° apart in time. Press play and watch what their sum does.</p>
+  <div class="controls">
+    <div class="ctl"><span class="lbl">Supply</span><div class="seg" id="t3-pre"><button data-v="bal">Balanced abc</button><button data-v="swap">Swap b↔c</button><button data-v="openc">Phase c open</button><button data-v="ub">I<sub>b</sub> = 0.6</button><button data-v="aonly">Phase a only</button></div></div>
+    <div class="ctl"><span class="lbl">Motion</span><div class="row"><button class="btn primary" id="t3-play">Pause</button></div></div>
+    <div class="ctl"><label class="lbl" for="t3-wt">Time ωt = <output id="t3-wt-o"></output></label><input type="range" id="t3-wt" min="0" max="359" step="1" value="0"></div>
+    <div class="ctl"><label class="lbl" for="t3-sp">Slow motion <output id="t3-sp-o"></output></label><input type="range" id="t3-sp" min="0.1" max="1.5" step="0.05" value="0.4"></div>
+    <div class="ctl"><span class="lbl">Poles p</span><div class="seg" id="t3-p"><button data-v="2">2</button><button data-v="4">4</button><button data-v="6">6</button><button data-v="8">8</button></div></div>
+    <div class="ctl"><span class="lbl">Frequency</span><div class="seg" id="t3-f"><button data-v="50">50 Hz</button><button data-v="60">60 Hz</button></div></div>
+  </div>
+  <div class="figs half">
+    <figure><canvas id="t3-sec" role="img" aria-label="Three-phase stator with currents and the air-gap field"></canvas><figcaption>● / × = current out of / into the page, brightness ∝ |i|. Gap: <span class="sw" style="--c:var(--npole)"></span>flux outward, <span class="sw" style="--c:var(--spole)"></span>inward. For p = 2 the arrows are F<sub>a</sub>, F<sub>b</sub>, F<sub>c</sub> head-to-tail and their sum <span class="sw" style="--c:var(--res)"></span>.</figcaption></figure>
+    <figure><canvas id="t3-sv" role="img" aria-label="Space vector of the MMF"></canvas><figcaption>Space vector F = F<sub>a</sub> + F<sub>b</sub>∠120° + F<sub>c</sub>∠240° (electrical angles). Grey loop = path of its tip over one cycle. <span class="sw d" style="--c:var(--accent)"></span>forward part, <span class="sw d" style="--c:var(--warn)"></span>backward part.</figcaption></figure>
+  </div>
+  <div class="figs half">
+    <figure><canvas id="t3-cur" role="img" aria-label="Phase currents over one cycle"></canvas><figcaption>Phase currents i<sub>a</sub>, i<sub>b</sub>, i<sub>c</sub> (per unit) over one cycle; the cursor is “now”.</figcaption></figure>
+    <figure><canvas id="t3-dev" role="img" aria-label="Air-gap MMF unrolled along the gap"></canvas><figcaption>Gap MMF unrolled from the a-axis. Thin: each phase alone (standing waves). Thick: their sum (the travelling wave); dot = its peak.</figcaption></figure>
+  </div>
+  <div class="readouts" id="t3-ro"></div>
+  <aside class="note">
+    <p><b>One phase pulsates.</b> F<sub>a</sub> = F<sub>max</sub> cos ωt · cos θ stays in place and only grows and shrinks. Since cos ωt cos θ = ½cos(θ − ωt) + ½cos(θ + ωt), it is two half-size waves turning in opposite directions (try “Phase a only”: F<sub>f</sub> = F<sub>b</sub> = 0.5).</p>
+    <p><b>Three phases rotate.</b> With balanced a, b, c the three backward halves cancel and the forward halves add: <b>F = (3/2)F<sub>max</sub> cos(θ<sub>e</sub> − ωt)</b> (Eq. 4.41) — constant height, moving at ω electrical rad/s, i.e. n<sub>s</sub> = 120f/p r/min (Eq. 4.44).</p>
+    <p>Swap b and c: the field reverses (this is how a motor is reversed). Open phase c (i<sub>b</sub> = −i<sub>a</sub>): forward and backward parts are equal, 0.866 each, so the field only pulsates. Unequal currents: the tip traces an ellipse.</p>
+  </aside>
+</section>
+
+<!-- ============ TAB 4 ============ -->
+<section class="panel" id="p-rotors" role="tabpanel" aria-labelledby="tab-rotors" hidden>
+  <p class="lead">Same stator, same rotating field, two rotors. The synchronous rotor locks to the field; the induction rotor must slip behind it to get current and torque.</p>
+  <div class="controls">
+    <div class="ctl"><span class="lbl">Poles p</span><div class="seg" id="t4-p"><button data-v="2">2</button><button data-v="4">4</button><button data-v="6">6</button><button data-v="8">8</button></div></div>
+    <div class="ctl"><span class="lbl">Frequency</span><div class="seg" id="t4-f"><button data-v="50">50 Hz</button><button data-v="60">60 Hz</button></div></div>
+    <div class="ctl"><label class="lbl" for="t4-s">Slip s = <output id="t4-s-o"></output></label><input type="range" id="t4-s" min="0" max="1" step="0.005" value="0.05"></div>
+    <div class="ctl"><label class="lbl" for="t4-d">Load angle δ = <output id="t4-d-o"></output></label><input type="range" id="t4-d" min="0" max="90" step="1" value="30"></div>
+    <div class="ctl"><label class="lbl" for="t4-sp">Slow motion <output id="t4-sp-o"></output></label><input type="range" id="t4-sp" min="0.2" max="3" step="0.1" value="1"></div>
+    <div class="ctl"><span class="lbl">Motion</span><div class="row"><button class="btn primary" id="t4-play">Pause</button><button class="btn" id="t4-reset">Reset counters</button></div></div>
+    <div class="ctl"><span class="lbl">Presets</span><div class="row"><button class="btn" id="t4-ex51">Sen Ex. 5.1</button><button class="btn" id="t4-ex2">2 poles, s = 3 %</button></div></div>
+  </div>
+  <div class="figs half">
+    <figure><canvas id="t4-sync" role="img" aria-label="Synchronous machine: salient-pole rotor locked to the field"></canvas><figcaption><b>Synchronous.</b> Rotor N pole (amber) rides δ behind the field axis B (dashed), at exactly the field speed.</figcaption></figure>
+    <figure><canvas id="t4-ind" role="img" aria-label="Induction machine: cage rotor slipping behind the field"></canvas><figcaption><b>Induction.</b> Cage bars, ● / × = current direction, brightness ∝ |i|. Copper arrow F<sub>r</sub> = rotor MMF. The ringed bar is plotted below.</figcaption></figure>
+  </div>
+  <figure><canvas id="t4-scope" role="img" aria-label="Stator current and rotor bar current over the last 20 stator cycles"></canvas><figcaption>Last 20 stator cycles, both traces normalised. <span class="sw" style="--c:var(--pa)"></span>stator current i<sub>a</sub> at f. <span class="sw" style="--c:var(--copper)"></span>current in the ringed bar at f<sub>r</sub> = s·f.</figcaption></figure>
+  <p class="warn" id="t4-warn" hidden>s = 0: the cage turns with the field, its bars see no change of flux, so there is no current and no torque. An induction motor always runs with some slip.</p>
+  <div class="readouts" id="t4-ro"></div>
+  <aside class="note">
+    <p><b>Synchronous.</b> The rotor has its own poles (dc field or magnets). It locks to the field and turns at exactly n<sub>s</sub> = 120f/p, a load angle δ behind it. A 2-pole rotor makes one revolution per electrical cycle — the rule of Tab 2.</p>
+    <p><b>Induction.</b> The cage has no poles of its own; its bars get voltage only if the field moves past them. It is the ladder of the slides wrapped into a circle: force ∝ (v<sub>s</sub> − v), zero at v = v<sub>s</sub>. So the rotor runs slower, n = (1 − s)n<sub>s</sub> (Eq. 6.1). The field slips past the bars at s·n<sub>s</sub>, so the bar currents have frequency f<sub>r</sub> = s·f (Eq. 6.4) — watch the scope. These currents build a p-pole rotor MMF that also turns at n<sub>s</sub> as seen from the stator (Eq. 6.5) and lags the field by 90° + φ<sub>2</sub> (Fig. 6.4); that steady pull is the torque.</p>
+    <p class="small">Bar currents use a simple rotor impedance R<sub>2</sub> + jsX<sub>2</sub> with X<sub>2</sub> = 4R<sub>2</sub> (φ<sub>2</sub> = atan 4s), for illustration only. Motion on screen is slowed; the numbers are real.</p>
+  </aside>
+</section>
+
+<footer class="foot">Fitzgerald, Kingsley &amp; Umans, <i>Electric Machinery</i>, 7th ed., Ch. 4 and 6 · Sen, <i>Principles of Electric Machines and Power Electronics</i>, Ex. 5.1 · Idealised machine: infinitely permeable iron, uniform gap (drawn exaggerated).</footer>
+</div>
+
+<script>
+(()=>{
+"use strict";
+const DEG=Math.PI/180,TAU=2*Math.PI,$=id=>document.getElementById(id);
+const root=document.documentElement,CS=getComputedStyle(root),K={};
+const TOK=['bg','panel','panel2','fg','muted','line','grid','accent','accentfg','accentsoft','pa','pb','pc','res','npole','spole','ink','steel','steel2','rotor','copper','warn'];
+function readColors(){for(const t of TOK)K[t]=CS.getPropertyValue('--'+t).trim()||'#888';}
+readColors();
+const MONO='"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace',fnt=(px,w)=>(w||400)+' '+px+'px '+MONO;
+const reduce=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+function fmt(v,d){d=d==null?2:d;return (Math.abs(v)<0.5*Math.pow(10,-d)?0:v).toFixed(d).replace('-','−');}
+const AX=[0,120*DEG,240*DEG],PHC=()=>[K.pa,K.pb,K.pc];
+let lastT=0,active='mmf';
+
+/* ---------- canvas helpers ---------- */
+function prep(cv,aspect,maxH){const w=Math.max(10,cv.clientWidth),a=typeof aspect==='function'?aspect(w):aspect;let h=Math.round(w*a);if(maxH)h=Math.min(h,maxH);
+  const dpr=Math.min(window.devicePixelRatio||1,2),W=Math.round(w*dpr),H=Math.round(h*dpr);if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;}
+  if(cv.style.height!==h+'px')cv.style.height=h+'px';const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+  ctx.setLineDash([]);ctx.globalAlpha=1;ctx.lineJoin='round';ctx.lineCap='butt';return[ctx,w,h];}
+const P=(cx,cy,r,t)=>[cx+r*Math.cos(t),cy-r*Math.sin(t)];
+function wrap(a){a=(a+Math.PI)%TAU;if(a<0)a+=TAU;return a-Math.PI;}
+function txt(ctx,s,x,y,col,f,al,bl){ctx.fillStyle=col;ctx.font=f;ctx.textAlign=al||'left';ctx.textBaseline=bl||'alphabetic';ctx.fillText(s,x,y);}
+function dot(ctx,x,y,r,col){ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fillStyle=col;ctx.fill();}
+function arrow(ctx,x0,y0,x1,y1,col,lw,hs){const dx=x1-x0,dy=y1-y0,L=Math.hypot(dx,dy);if(L<0.6)return;hs=Math.min(hs||8,L*0.65);const ux=dx/L,uy=dy/L;
+  ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=lw||2;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1-ux*hs*0.75,y1-uy*hs*0.75);ctx.stroke();ctx.lineCap='butt';
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x1-ux*hs-uy*hs*0.42,y1-uy*hs+ux*hs*0.42);ctx.lineTo(x1-ux*hs+uy*hs*0.42,y1-uy*hs-ux*hs*0.42);ctx.closePath();ctx.fill();}
+function head(ctx,x,y,dx,dy,s,col){const L=Math.hypot(dx,dy)||1;dx/=L;dy/=L;ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(x+dx*s,y+dy*s);ctx.lineTo(x-dx*s*0.7-dy*s*0.6,y-dy*s*0.7+dx*s*0.6);ctx.lineTo(x-dx*s*0.7+dy*s*0.6,y-dy*s*0.7-dx*s*0.6);ctx.closePath();ctx.fill();}
+function conductor(ctx,x,y,r,sign,col,mag){ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fillStyle=K.panel;ctx.fill();ctx.lineWidth=Math.max(1,r*0.2);ctx.strokeStyle=col;ctx.stroke();
+  const a=mag==null?1:Math.min(1,Math.abs(mag));if(!sign||a<0.03)return;ctx.save();ctx.globalAlpha=0.25+0.75*a;
+  if(sign>0)dot(ctx,x,y,Math.max(1.2,r*0.36),col);else{const d=r*0.52;ctx.strokeStyle=col;ctx.lineWidth=Math.max(1.2,r*0.24);ctx.beginPath();ctx.moveTo(x-d,y-d);ctx.lineTo(x+d,y+d);ctx.moveTo(x+d,y-d);ctx.lineTo(x-d,y+d);ctx.stroke();}ctx.restore();}
+
+/* ---------- machine parts ---------- */
+function geom(cx,cy,R){return{cx,cy,R,Rs:R*0.7,Rr:R*0.56,Rc:R*0.79};}
+function stator(ctx,g){const{cx,cy,R,Rs}=g;ctx.beginPath();ctx.arc(cx,cy,R,0,TAU);ctx.moveTo(cx+Rs,cy);ctx.arc(cx,cy,Rs,0,TAU,true);ctx.fillStyle=K.steel;ctx.fill();
+  ctx.lineWidth=1;ctx.strokeStyle=K.steel2;ctx.beginPath();ctx.arc(cx,cy,R,0,TAU);ctx.stroke();ctx.beginPath();ctx.arc(cx,cy,Rs,0,TAU);ctx.stroke();}
+function rotorDisc(ctx,g){ctx.beginPath();ctx.arc(g.cx,g.cy,g.Rr,0,TAU);ctx.fillStyle=K.rotor;ctx.fill();ctx.lineWidth=1;ctx.strokeStyle=K.steel2;ctx.stroke();}
+function shaft(ctx,g){dot(ctx,g.cx,g.cy,g.Rr*0.13,K.steel2);}
+function gapBand(ctx,g,F,scale){const{cx,cy,Rs,Rr}=g,n=180;for(let k=0;k<n;k++){const a0=TAU*k/n,a1=a0+TAU/n+0.004,v=F(a0+TAU/n/2)/scale,a=Math.min(1,Math.abs(v));if(a<0.02)continue;
+  ctx.beginPath();ctx.arc(cx,cy,Rs,-a0,-a1,true);ctx.arc(cx,cy,Rr,-a1,-a0,false);ctx.closePath();ctx.globalAlpha=0.1+0.55*a;ctx.fillStyle=v>0?K.npole:K.spole;ctx.fill();}ctx.globalAlpha=1;}
+function gapArrows(ctx,g,F,scale,count){const{cx,cy,Rs,Rr}=g,mid=(Rs+Rr)/2,half=(Rs-Rr)*0.44;for(let k=0;k<count;k++){const t=TAU*(k+0.5)/count,v=Math.max(-1,Math.min(1,F(t)/scale)),L=v*half;if(Math.abs(L)<1.5)continue;
+  const[x0,y0]=P(cx,cy,mid-L,t),[x1,y1]=P(cx,cy,mid+L,t);arrow(ctx,x0,y0,x1,y1,K.fg,1.3,Math.min(5.5,Math.abs(L)));}}
+function phaseConductors(ctx,g,p,cur,labels){const pp=p/2,col=PHC(),r=Math.max(2.2,Math.min(0.045*g.R,0.36*g.Rc*(TAU/(6*pp))));
+  for(let j=0;j<pp;j++)for(let x=0;x<3;x++)for(const[off,sg,pr]of[[Math.PI/2,1,''],[1.5*Math.PI,-1,'′']]){const t=(AX[x]+off+TAU*j)/pp,[X,Y]=P(g.cx,g.cy,g.Rc,t);
+    conductor(ctx,X,Y,r,sg*cur[x],col[x],Math.abs(cur[x]));
+    if(labels&&j===0){const[lx,ly]=P(g.cx,g.cy,g.R*0.935,t);txt(ctx,'abc'[x]+pr,lx,ly,col[x],fnt(Math.max(10,Math.round(g.R*0.07)),600),'center','middle');}}}
+function salient(ctx,g,p,thr){const{cx,cy,Rr}=g,pitch=TAU/p,half=pitch*0.36,rin=Rr*0.36,rmid=Rr*0.74;
+  dot(ctx,cx,cy,rin+1,K.rotor);ctx.lineWidth=1;ctx.strokeStyle=K.steel2;ctx.beginPath();ctx.arc(cx,cy,rin+1,0,TAU);ctx.stroke();
+  const bw=Math.min(Rr*Math.sin(half)*0.55,rin*0.9,rin*Math.sin(pitch*0.4)),bm=Math.asin(Math.min(0.99,bw/rmid)),r0=Math.sqrt(Math.max(0,rin*rin-bw*bw)),r1=Math.sqrt(rmid*rmid-bw*bw);
+  for(let k=0;k<p;k++){const c=thr+k*pitch,ux=Math.cos(c),uy=Math.sin(c),vx=-uy,vy=ux,pt=(r,o)=>[cx+r*ux+o*vx,cy-(r*uy+o*vy)];
+    ctx.beginPath();let q=pt(r0,-bw);ctx.moveTo(q[0],q[1]);q=pt(r1,-bw);ctx.lineTo(q[0],q[1]);
+    ctx.arc(cx,cy,rmid,-(c-bm),-(c-half),false);ctx.arc(cx,cy,Rr,-(c-half),-(c+half),true);ctx.arc(cx,cy,rmid,-(c+half),-(c+bm),false);
+    q=pt(r0,bw);ctx.lineTo(q[0],q[1]);ctx.closePath();
+    ctx.fillStyle=k%2?K.spole:K.npole;ctx.globalAlpha=0.92;ctx.fill();ctx.globalAlpha=1;ctx.lineWidth=1;ctx.strokeStyle=K.steel2;ctx.stroke();
+    const[lx,ly]=P(cx,cy,(rin+rmid)/2+Rr*0.03,c);txt(ctx,k%2?'S':'N',lx,ly,K.ink,'600 '+Math.max(10,Math.round(Rr*0.15))+'px '+MONO,'center','middle');}
+  shaft(ctx,g);const[mx,my]=P(cx,cy,Rr*0.88,thr);dot(ctx,mx,my,Math.max(2.5,Rr*0.035),K.ink);}
+function axisB(ctx,g,tB){const L=g.Rr*0.66,[x,y]=P(g.cx,g.cy,L,tB);ctx.save();ctx.setLineDash([5,4]);arrow(ctx,g.cx,g.cy,x,y,K.fg,1.8,8);ctx.restore();
+  const[lx,ly]=P(g.cx,g.cy,L+10,tB);txt(ctx,'B',lx,ly,K.fg,fnt(12,600),'center','middle');}
+function arcLabel(ctx,g,t0,t1,lab){const d=wrap(t1-t0),r=g.Rr*0.3;ctx.beginPath();ctx.arc(g.cx,g.cy,r,-t0,-(t0+d),d>0);ctx.strokeStyle=K.fg;ctx.lineWidth=1.2;ctx.stroke();
+  const[lx,ly]=P(g.cx,g.cy,r+14,t0+d/2);txt(ctx,lab,lx,ly,K.fg,fnt(11,600),'center','middle');}
+
+/* ---------- plot frame ---------- */
+function frame(ctx,w,h,o){const L=o.padL||46,R=12,T=o.xtop?26:14,B=36;
+  const X=v=>L+(v-o.x0)/(o.x1-o.x0)*(w-L-R),Y=v=>T+(o.y1-v)/(o.y1-o.y0)*(h-T-B);
+  if(o.bg)o.bg(X,Y,L,R,T,B);
+  ctx.lineWidth=1;ctx.strokeStyle=K.grid;ctx.beginPath();
+  for(const[v]of o.xt){const x=Math.round(X(v))+.5;ctx.moveTo(x,T);ctx.lineTo(x,h-B);}
+  for(const[v]of o.yt){const y=Math.round(Y(v))+.5;ctx.moveTo(L,y);ctx.lineTo(w-R,y);}ctx.stroke();
+  ctx.strokeStyle=K.line;ctx.beginPath();ctx.moveTo(L,Math.round(Y(0))+.5);ctx.lineTo(w-R,Math.round(Y(0))+.5);ctx.stroke();ctx.strokeRect(L+.5,T+.5,w-L-R-1,h-T-B-1);
+  ctx.font=fnt(10.5);ctx.fillStyle=K.muted;ctx.textAlign='center';ctx.textBaseline='top';for(const[v,s]of o.xt)ctx.fillText(s,X(v),h-B+5);
+  if(o.xtop){ctx.textBaseline='bottom';ctx.fillStyle=K.accent;for(const[v,s]of o.xtop)ctx.fillText(s,X(v),T-5);}
+  ctx.fillStyle=K.muted;ctx.textAlign='right';ctx.textBaseline='middle';for(const[v,s]of o.yt)ctx.fillText(s,L-6,Y(v));
+  if(o.xl){ctx.textAlign='right';ctx.textBaseline='bottom';ctx.fillText(o.xl,w-R,h-2);}
+  if(o.yu){ctx.textAlign='left';ctx.textBaseline='top';ctx.fillText(o.yu,L+6,T+5);}
+  return{X,Y,L,R,T,B,w,h};}
+function series(ctx,fr,f,x0,x1,n,col,lw,dash,alpha){ctx.save();ctx.beginPath();ctx.rect(fr.L,fr.T,fr.w-fr.L-fr.R,fr.h-fr.T-fr.B);ctx.clip();
+  ctx.strokeStyle=col;ctx.lineWidth=lw||2;ctx.setLineDash(dash||[]);if(alpha!=null)ctx.globalAlpha=alpha;ctx.lineJoin='round';
+  ctx.beginPath();for(let j=0;j<=n;j++){const x=x0+(x1-x0)*j/n,px=fr.X(x),py=fr.Y(f(x));j?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.stroke();ctx.restore();}
+function vline(ctx,fr,x,col,lw){ctx.save();ctx.strokeStyle=col;ctx.lineWidth=lw||1;ctx.beginPath();ctx.moveTo(fr.X(x),fr.T);ctx.lineTo(fr.X(x),fr.h-fr.B);ctx.stroke();ctx.restore();}
+function hline(ctx,fr,y,lab){if(Math.abs(y)<1e-9)return;ctx.save();ctx.strokeStyle=K.muted;ctx.lineWidth=1;ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(fr.L,fr.Y(y));ctx.lineTo(fr.w-fr.R,fr.Y(y));ctx.stroke();ctx.restore();
+  txt(ctx,lab,fr.w-fr.R-6,fr.Y(y)+(y>0?-5:13),K.muted,fnt(11),'right','alphabetic');}
+const roC={};function ro(id,items){const s=items.map(([k,v,c])=>'<div class="ro'+(c?' '+c:'')+'"><div class="k">'+k+'</div><div class="v">'+v+'</div></div>').join('');if(roC[id]!==s){roC[id]=s;$(id).innerHTML=s;}}
+const sw=(c,cls,op)=>'<span class="sw'+(cls?' '+cls:'')+'" style="--c:var(--'+c+')'+(op?';opacity:'+op:'')+'"></span>';
+
+/* =========================== TAB 1: MMF of one phase =========================== */
+const T1={step:1,i:5,Nph:120,p:2,n:4,m:0,H:1,probe:30,seen4:false};
+function w1(){const s=T1.step,p=s>=3?T1.p:2,n=s>=4?T1.n:1,m=s>=4?Math.min(T1.m,n):0,gam=60/n*DEG,rho=Math.PI-m*gam,pp=p/2,Nc=2*T1.Nph/(p*n),offs=[];
+  for(let k=0;k<n;k++)offs.push((k-(n-1)/2)*gam);
+  const kb=n===1?1:Math.sin(n*gam/2)/(n*Math.sin(gam/2)),kp=Math.sin(rho/2);return{p,n,m,gam,rho,pp,Nc,offs,kb,kp,kw:kb*kp,A:T1.Nph/p*T1.i};}
+// zero-mean MMF of one coil (double layer: half-turns under each pole), span rho, x measured from the coil axis (electrical)
+function pulse(x,rho){return Math.abs(wrap(x))<rho/2?1-rho/TAU:-rho/TAU;}
+function coilMMF(x,Nc,i,rho){return 0.5*Nc*i*(pulse(x,rho)-pulse(x-Math.PI,rho));}
+function totalF(te,W,i){let F=0;for(const o of W.offs)F+=coilMMF(te-o,W.Nc,i,W.rho);return F;}
+function fund(W,i){const M=2048;let a=0;for(let j=0;j<M;j++){const t=-Math.PI+TAU*(j+0.5)/M;a+=totalF(t,W,i)*Math.cos(t);}return 2*a/M;}
+function partial(te,A,H){let s=0;for(let h=1;h<=H;h+=2)s+=(((h-1)/2)%2?-1:1)*Math.cos(h*te)/h;return 4*A/Math.PI*s;}
+function kwh(W,h){const kb=W.n===1?1:Math.sin(h*W.n*W.gam/2)/(W.n*Math.sin(h*W.gam/2));return kb*Math.sin(h*W.rho/2);}
+function niceCeil(v){if(v<=0)return 1;const e=Math.pow(10,Math.floor(Math.log10(v))),m=v/e;for(const s of[1,1.2,1.5,2,2.5,3,4,5,6,8,10])if(m<=s+1e-9)return s*e;return 10*e;}
+const yMax1=p=>niceCeil(1.15*(4/Math.PI)*(T1.Nph/p)*10);
+
+function fluxLines(ctx,g,sgn){const{cx,cy,R,Rs,Rr}=g;ctx.save();ctx.strokeStyle=K.muted;ctx.lineWidth=1.3;
+  for(const f of[0.25,0.55,0.82])for(const sd of[1,-1]){const y=f*Rr*sd,xr=Math.sqrt(Rr*Rr-y*y),t1=Math.atan2(y,xr),t2=sd>0?Math.PI-t1:-Math.PI-t1,Ry=Rs+(R-Rs)*(0.5+0.4*(1-f));
+    ctx.beginPath();ctx.moveTo(cx-xr,cy-y);ctx.lineTo(cx+xr,cy-y);for(let k=0;k<=48;k++){const t=t1+(t2-t1)*k/48;ctx.lineTo(cx+Ry*Math.cos(t),cy-Ry*Math.sin(t));}ctx.lineTo(cx-xr,cy-y);ctx.stroke();
+    head(ctx,cx,cy-y,sgn,0,6,K.muted);const tm=(t1+t2)/2,dir=sd*sgn;head(ctx,cx+Ry*Math.cos(tm),cy-Ry*Math.sin(tm),-Math.sin(tm)*dir,-Math.cos(tm)*dir,6,K.muted);}
+  ctx.restore();}
+function probe(ctx,g,th,cr){const{cx,cy,R,Rs,Rr}=g,Ry=Rs+(R-Rs)*0.9,[ax,ay]=P(cx,cy,Ry,th+Math.PI),[bx,by]=P(cx,cy,Ry,th);
+  ctx.save();ctx.strokeStyle=K.accent;ctx.lineWidth=2;ctx.setLineDash([7,5]);ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.arc(cx,cy,Ry,-th,-th-Math.PI,true);ctx.stroke();ctx.restore();
+  head(ctx,cx+(bx-cx)*0.3,cy+(by-cy)*0.3,bx-cx,by-cy,7,K.accent);
+  for(const t of[th,th+Math.PI]){const[x,y]=P(cx,cy,(Rs+Rr)/2,t);ctx.beginPath();ctx.arc(x,y,5,0,TAU);ctx.fillStyle=K.accent;ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle=K.panel;ctx.stroke();}
+  const[ex,ey]=P(cx,cy,g.Rc,Math.cos(th)>0?Math.PI/2:1.5*Math.PI);ctx.beginPath();ctx.arc(ex,ey,cr+4,0,TAU);ctx.strokeStyle=K.accent;ctx.lineWidth=2;ctx.stroke();}
+
+function drawT1(){const W=w1(),s=T1.step,i=T1.i,pp=W.pp,A=W.A,yM=yMax1(W.p),Fm=t=>s===2?partial(t,A,T1.H):totalF(pp*t,W,i);
+  {const cv=$('t1-sec'),[ctx,w,h]=prep(cv,1,540),g=geom(w/2,h/2,Math.min(w,h)/2-6);
+   stator(ctx,g);const rad=L=>L<0?g.Rc:(L===0?g.Rs+0.05*g.R:g.Rs+0.13*g.R);let cr;
+   if(s===4){cr=Math.max(1.6,Math.min(0.036*g.R,0.42*g.Rs*W.gam/pp));const base=W.offs[0]+W.rho/2,S=Math.round(TAU/W.gam)*pp;
+     for(let k=0;k<S;k++){const te=base+k*W.gam;for(const L of[0,1]){const[X,Y]=P(g.cx,g.cy,rad(L),te/pp);conductor(ctx,X,Y,cr,0,K.steel2,0);}}}
+   else cr=Math.max(3,Math.min(0.05*g.R,0.4*g.Rc*Math.PI/(2*pp)));
+   gapBand(ctx,g,Fm,yM*0.75);gapArrows(ctx,g,Fm,yM*0.75,48);rotorDisc(ctx,g);
+   if(s<=2){if(i!==0)fluxLines(ctx,g,Math.sign(i));ctx.save();ctx.setLineDash([2,4]);ctx.strokeStyle=K.muted;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(g.cx,g.cy);ctx.lineTo(g.cx+g.Rs,g.cy);ctx.stroke();ctx.restore();}
+   shaft(ctx,g);const sgI=Math.sign(i);
+   for(let j=0;j<pp;j++){const b=TAU*j;for(const o of W.offs){const L=s<4?[[o+Math.PI/2,1,-1],[o-Math.PI/2,-1,-1]]:[[o+W.rho/2,1,1],[o-W.rho/2,-1,1],[o+Math.PI-W.rho/2,1,0],[o+Math.PI+W.rho/2,-1,0]];
+     for(const[te,sd,ly]of L){const[X,Y]=P(g.cx,g.cy,rad(ly),(te+b)/pp);conductor(ctx,X,Y,cr,sd*sgI,K.pa,1);}}}
+   if(s<4)for(let j=0;j<pp;j++)for(const[off,lab]of[[Math.PI/2,'a'],[1.5*Math.PI,'a′']]){const[X,Y]=P(g.cx,g.cy,g.R*0.935,(off+TAU*j)/pp);txt(ctx,pp>1?lab.replace('a','a'+(j+1)):lab,X,Y,K.pa,fnt(Math.max(10,Math.round(g.R*0.065)),600),'center','middle');}
+   if(s===1)probe(ctx,g,T1.probe*DEG,cr);}
+  {const cv=$('t1-dev'),[ctx,w,h]=prep(cv,w=>w<560?0.78:0.62,460),xt=[];for(let d=-180;d<=180;d+=45)xt.push([d,fmt(d,0)+'°']);
+   const xtop=pp>1?xt.map(([d])=>[d,fmt(d*pp,0)+'°']):null,yt=[-1,-0.5,0,0.5,1].map(v=>[v*yM,fmt(v*yM,0)]);
+   const fr=frame(ctx,w,h,{x0:-180,x1:180,y0:-yM,y1:yM,xt,xtop,yt,padL:50,xl:pp>1?'θm mechanical · top axis θe = (p/2)θm':'θ from the coil axis (2 poles: θe = θm)',yu:'MMF, A·t'});
+   const N=1440,G=x=>pp*x*DEG;
+   if(s===1){hline(ctx,fr,A,'+Ni/2');hline(ctx,fr,-A,'−Ni/2');series(ctx,fr,x=>totalF(G(x),W,i),-180,180,N,K.pa,2.6);
+     for(const d of[T1.probe,T1.probe+180]){const dd=((d+180)%360+360)%360-180;dot(ctx,fr.X(dd),fr.Y(totalF(dd*DEG,W,i)),5,K.accent);}}
+   else if(s===2){hline(ctx,fr,4/Math.PI*A,'(4/π)·Ni/2');series(ctx,fr,x=>totalF(G(x),W,i),-180,180,N,K.pa,1.6,null,0.35);
+     if(T1.H>1)series(ctx,fr,x=>partial(G(x),A,1),-180,180,N/2,K.fg,1.4,[6,4]);series(ctx,fr,x=>partial(G(x),A,T1.H),-180,180,N,K.pa,2.6);}
+   else if(s===3){series(ctx,fr,x=>totalF(G(x),W,i),-180,180,N,K.pa,2.6);series(ctx,fr,x=>4/Math.PI*A*Math.cos(G(x)),-180,180,N/2,K.fg,1.5,[6,4]);}
+   else{for(const o of W.offs)series(ctx,fr,x=>coilMMF(G(x)-o,W.Nc,i,W.rho),-180,180,N,K.pa,1.1,null,0.4);
+     series(ctx,fr,x=>totalF(G(x),W,i),-180,180,N,K.pa,2.6);const F1c=fund(W,i),F1=4/Math.PI*W.kw*T1.Nph/W.p*i;
+     series(ctx,fr,x=>F1c*Math.cos(G(x)),-180,180,N/2,K.fg,1.6);series(ctx,fr,x=>F1*Math.cos(G(x)),-180,180,N/2,K.accent,2.2,[7,6]);}}
+  if(s===4)drawPhasor(W);if(s===2||s===4)drawSpec(W);t1ro(W);}
+function drawPhasor(W){const cv=$('t1-ph'),[ctx,w,h]=prep(cv,w=>w<480?0.6:0.45,260),n=W.n,pts=[[0,0]];let x=0,y=0;
+  for(const o of W.offs){x+=Math.cos(o);y+=Math.sin(o);pts.push([x,y]);}let ymin=0,ymax=0;for(const q of pts){ymin=Math.min(ymin,q[1]);ymax=Math.max(ymax,q[1]);}
+  const pad=30,s=Math.min((w-2*pad)/n,(h-2*pad)/Math.max(0.5,ymax-ymin)),ox=pad,oy=h/2+((ymax+ymin)/2)*s,X=v=>ox+v*s,Y=v=>oy-v*s;
+  ctx.save();ctx.setLineDash([5,5]);ctx.strokeStyle=K.muted;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(X(0),Y(0));ctx.lineTo(X(n),Y(0));ctx.stroke();ctx.restore();
+  ctx.strokeStyle=K.muted;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(X(n),Y(0)-6);ctx.lineTo(X(n),Y(0)+6);ctx.stroke();
+  for(let k=0;k<n;k++){ctx.globalAlpha=k%2?1:0.6;arrow(ctx,X(pts[k][0]),Y(pts[k][1]),X(pts[k+1][0]),Y(pts[k+1][1]),K.pa,2.2,8);}ctx.globalAlpha=1;
+  arrow(ctx,X(0),Y(0),X(x),Y(y),K.res,3,10);txt(ctx,'n = '+n,X(n),Y(0)-9,K.muted,fnt(11),'right','bottom');
+  if(n>1)txt(ctx,'n·kb = '+fmt(n*W.kb,2),X(x/2),Y(0)-9,K.fg,fnt(11.5,600),'center','bottom');}
+function drawSpec(W){const cv=$('t1-sp'),[ctx,w,h]=prep(cv,w=>w<480?0.6:0.45,260),hs=[1,3,5,7,9,11,13,15],L=40,R=8,T=20,B=24,bw=(w-L-R)/hs.length,Y=v=>T+(1-v)*(h-T-B);
+  ctx.strokeStyle=K.grid;ctx.lineWidth=1;ctx.beginPath();for(const v of[0.25,0.5,0.75,1]){ctx.moveTo(L,Math.round(Y(v))+.5);ctx.lineTo(w-R,Math.round(Y(v))+.5);}ctx.stroke();
+  ctx.strokeStyle=K.line;ctx.beginPath();ctx.moveTo(L,Math.round(Y(0))+.5);ctx.lineTo(w-R,Math.round(Y(0))+.5);ctx.stroke();
+  for(const[v,s]of[[1,'100%'],[0.5,'50%'],[0,'0']])txt(ctx,s,L-5,Y(v),K.muted,fnt(10),'right','middle');
+  hs.forEach((hh,k)=>{const cx=L+k*bw+bw/2;
+    if(T1.step===2){const v=1/hh,on=hh<=T1.H,b=bw*0.5;ctx.fillStyle=on?K.pa:K.panel2;ctx.fillRect(cx-b/2,Y(v),b,Y(0)-Y(v));
+      if(!on){ctx.strokeStyle=K.steel2;ctx.strokeRect(cx-b/2+.5,Y(v)+.5,b-1,Y(0)-Y(v)-1);}txt(ctx,Math.round(100*v)+'%',cx,Y(v)-3,on?K.fg:K.muted,fnt(10),'center','bottom');}
+    else{const c=1/hh,v=Math.abs(kwh(W,hh))/hh,b=bw*0.32;ctx.fillStyle=K.panel2;ctx.fillRect(cx-b-1,Y(c),b,Y(0)-Y(c));ctx.strokeStyle=K.steel2;ctx.strokeRect(cx-b-0.5,Y(c)+.5,b-1,Y(0)-Y(c)-1);
+      ctx.fillStyle=K.pa;ctx.fillRect(cx+1,Y(v),b,Math.max(1,Y(0)-Y(v)));txt(ctx,(100*v).toFixed(v<0.1?1:0)+'%',cx+1+b/2,Y(v)-3,K.fg,fnt(9.5),'center','bottom');}
+    txt(ctx,'h='+hh,cx,h-B+6,K.muted,fnt(10),'center','top');});}
+function t1ro(W){const i=T1.i,s=T1.step,F1=4/Math.PI*W.kw*T1.Nph/W.p*i;let it;
+  if(s===1){const sg=Math.cos(T1.probe*DEG)>0?1:-1,enc=sg*T1.Nph*i,d2=(T1.probe+180)%360;
+    it=[['Turns N',String(T1.Nph)],['Ni',fmt(T1.Nph*i,0)+' A·t'],['Square wave ±Ni/2',fmt(T1.Nph*i/2,0)+' A·t'],
+      ['Ampère path','The path crosses the gap at θ = '+T1.probe+'° and '+d2+'° and goes around coil side '+(sg>0?'a':'a′')+': it encloses '+fmt(enc,0)+' A·t. The two gap crossings share it equally, so F('+T1.probe+'°) = '+fmt(enc/2,0)+' A·t.','wide']];}
+  else if(s===2)it=[['Square wave Ni/2',fmt(W.A,0)+' A·t'],['Fundamental (4/π)·Ni/2',fmt(4/Math.PI*W.A,0)+' A·t'],['Ratio 4/π','1.273'],['Terms in the sum','h ≤ '+T1.H],['3rd, 5th, 7th','33 %, 20 %, 14 %']];
+  else if(s===3)it=[['Poles p',String(W.p)],['Coils in series','p/2 = '+W.pp],['Turns per coil','2N<sub>ph</sub>/p = '+fmt(W.Nc,0)],['Square wave (N<sub>ph</sub>/p)·i',fmt(W.A,1)+' A·t'],['Fundamental peak',fmt(F1,1)+' A·t'],['Cycles in one turn','p/2 = '+W.pp]];
+  else{const F1c=fund(W,i),k1=Math.max(1e-9,Math.abs(W.kw)),p5=Math.abs(kwh(W,5))/5/k1*100,p7=Math.abs(kwh(W,7))/7/k1*100;
+    it=[['n, slot angle γ',W.n+', '+fmt(W.gam/DEG,1)+'°'],['Coil span ρ',fmt(W.rho/DEG,0)+'°'],['k<sub>b</sub>',fmt(W.kb,3)],['k<sub>p</sub>',fmt(W.kp,3)],['k<sub>w</sub> = k<sub>b</sub>·k<sub>p</sub>',fmt(W.kw,3)],
+      ['Fundamental, formula',fmt(F1,1)+' A·t'],['Fundamental, from staircase',fmt(F1c,1)+' A·t'],['5th, 7th vs fundamental',fmt(p5,1)+' %, '+fmt(p7,1)+' %']];}
+  ro('t1-ro',it);}
+const FORM={1:'F<sub>a</sub>(θ) = ± <mark>N i / 2</mark> &nbsp;<small>square wave · 2 poles · one coil of N turns</small>',
+ 2:'F<sub>a1</sub>(θ) = <mark>(4/π)</mark> · (N/2) · i · <mark>cos θ</mark> &nbsp;<small>fundamental only (Eq. 4.4)</small>',
+ 3:'F<sub>a1</sub>(θ) = (4/π) · <mark>(N<sub>ph</sub>/p)</mark> · i<sub>a</sub> · cos <mark>θ<sub>e</sub></mark> &nbsp;<small>with θ<sub>e</sub> = (p/2)θ<sub>m</sub> (Eq. 4.1)</small>',
+ 4:'F<sub>a1</sub>(θ) = (4/π) · (<mark>k<sub>w</sub></mark> N<sub>ph</sub>/p) · i<sub>a</sub> · cos θ<sub>e</sub> &nbsp;<small>(Eq. 4.6)</small>'};
+const NOTE1={1:'<p><b>Why Ni/2?</b> Ampère\'s law: the green path crosses the gap twice and goes around one coil side, so it encloses Ni ampere-turns. The iron needs almost no MMF, so all of Ni is spent in the two gap crossings — by symmetry, Ni/2 each.</p><p>Move the path with the slider: on the right half the flux crosses the gap outward (+Ni/2), on the left half inward (−Ni/2). Plotted along the gap, that is a square wave.</p>',
+ 2:'<p><b>Why 4/π?</b> A square wave of height A is a sum of cosines: (4/π)A·[cos θ − ⅓ cos 3θ + ⅕ cos 5θ − …]. The first term is the <i>fundamental</i>. Its peak, (4/π)A ≈ 1.27A, is taller than the square wave because it is the best-fitting cosine, not an equal-area one.</p><p>Raise “harmonics up to h” and watch the sum rebuild the square wave. Machine theory keeps only the fundamental (Eq. 4.4), because real windings (step 4) make the other terms small.</p>',
+ 3:'<p><b>Why N<sub>ph</sub>/p and θ<sub>e</sub>?</b> A p-pole winding repeats the 2-pole pattern p/2 times around the gap. The N<sub>ph</sub> series turns of phase a are split into p/2 coils of 2N<sub>ph</sub>/p turns each, so the square-wave height is (2N<sub>ph</sub>/p)·i/2 = (N<sub>ph</sub>/p)·i.</p><p>In electrical degrees, θ<sub>e</sub> = (p/2)θ<sub>m</sub> (Eq. 4.1), every pole pair looks exactly like the 2-pole machine: compare the top (θ<sub>e</sub>) and bottom (θ<sub>m</sub>) axes. Tab 2 shows the same rule with a turning rotor.</p>',
+ 4:'<p><b>Why k<sub>w</sub>?</b> A real phase is spread over n slots per pole, γ = 60°/n apart. Each coil gives a cosine shifted by its slot angle, and adding shifted cosines works like adding phasors, so the total is a little less than n coils stacked in one slot: <b>k<sub>b</sub> = sin(nγ/2) / (n·sin(γ/2))</b>. Short-pitching the coils (span ρ &lt; 180°) multiplies by <b>k<sub>p</sub> = sin(ρ/2)</b>, and k<sub>w</sub> = k<sub>b</sub>·k<sub>p</sub> (Eq. 4.6).</p><p>The fundamental loses only a few percent, while the 5th and 7th harmonics drop sharply — try n = 2 with 1 slot of short pitch (5/6 pitch). The dashed formula lies exactly on the fundamental computed from the staircase.</p>'};
+const CAPS1={1:'Phase-a coil, 2 poles: ● current out of the page, × into it. Gap colour and arrows = MMF: '+sw('npole')+'outward (rotor → stator), '+sw('spole')+'inward. Grey lines = flux paths; dotted line = coil axis (θ = 0). '+sw('accent','d')+'Ampère path; the ringed coil side is the current it encloses. Air gap exaggerated.',
+ 2:'Same coil. Gap colour and arrows now follow the sum of harmonics up to h: with h = 1 the MMF is a pure cosine around the gap.',
+ 3:'p/2 identical coils in series (a1, a2, …). The MMF pattern repeats p/2 times around the gap: p poles.',
+ 4:'Double-layer distributed winding: phase a in red; the empty slots belong to phases b and c. Each slot holds two coil sides (inner and outer layer).'};
+const CAPD1={1:sw('pa')+'Gap MMF of one coil: a square wave ±Ni/2. Green dots = where the Ampère path crosses the gap.',
+ 2:sw('pa','',.4)+'square wave · '+sw('pa')+'sum of harmonics up to h · '+sw('fg','d')+'fundamental alone.',
+ 3:sw('pa')+'square wave of the p/2 coils · '+sw('fg','d')+'fundamental (4/π)(N<sub>ph</sub>/p)i cos θ<sub>e</sub>. p/2 electrical cycles fit in one mechanical turn.',
+ 4:sw('pa','',.4)+'each coil · '+sw('pa')+'total (staircase) · '+sw('fg')+'fundamental computed from the staircase · '+sw('accent','d')+'formula (4/π)(k<sub>w</sub>N<sub>ph</sub>/p)i cos θ<sub>e</sub>.'};
+const CAPSP2='Size of each harmonic of a square wave, relative to the fundamental: 1/h. '+sw('pa')+'kept in the sum.',
+      CAPSP4='Harmonics relative to the fundamental of one concentrated full-pitch coil. Grey: concentrated (1/h). '+sw('pa')+'this winding, |k<sub>w,h</sub>|/h.';
+function t1ui(){const s=T1.step;$('t1-c-probe').hidden=s!==1;$('t1-c-H').hidden=s!==2;$('t1-c-p').hidden=s<3;$('t1-c-n').hidden=s!==4;$('t1-c-m').hidden=s!==4;$('t1-c-ex').hidden=s!==4;
+  $('t1-extra').hidden=!(s===2||s===4);$('t1-f-ph').hidden=s!==4;
+  $('t1-formula').innerHTML=FORM[s];$('t1-note').innerHTML=NOTE1[s];$('t1-sec-cap').innerHTML=CAPS1[s];$('t1-dev-cap').innerHTML=CAPD1[s];$('t1-sp-cap').innerHTML=s===2?CAPSP2:CAPSP4;}
+
+/* =========================== TAB 2: electrical vs mechanical =========================== */
+const T2={p:2,thm:0,play:!reduce,speed:0.12};
+function drawT2(){const p=T2.p,pp=p/2,thr=T2.thm,te=pp*thr,xn=((thr/DEG)%360+360)%360;
+  {const cv=$('t2-sec'),[ctx,w,h]=prep(cv,1,520),g=geom(w/2,h/2,Math.min(w,h)/2-6);
+   stator(ctx,g);gapBand(ctx,g,t=>Math.cos(pp*(t-thr)),1);salient(ctx,g,p,thr);
+   const r=Math.max(3,Math.min(0.05*g.R,0.4*g.Rc*Math.PI/(2*pp))),e=Math.abs(Math.sin(te));
+   ctx.save();ctx.setLineDash([3,4]);ctx.strokeStyle=K.muted;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(g.cx+g.Rs,g.cy);ctx.lineTo(g.cx+g.R,g.cy);ctx.stroke();ctx.restore();
+   for(let j=0;j<pp;j++)for(const[d,lab]of[[1,'a'],[-1,'a′']]){const t=TAU*j/pp+d*Math.PI/(2*pp),[X,Y]=P(g.cx,g.cy,g.Rc,t);
+     ctx.beginPath();ctx.arc(X,Y,r,0,TAU);ctx.globalAlpha=0.3+0.7*e;ctx.fillStyle=K.copper;ctx.fill();ctx.globalAlpha=1;ctx.lineWidth=1.5;ctx.strokeStyle=K.copper;ctx.stroke();
+     const[lx,ly]=P(g.cx,g.cy,g.R*0.935,t);txt(ctx,pp>1?lab.replace('a','a'+(j+1)):lab,lx,ly,K.copper,fnt(Math.max(10,Math.round(g.R*0.062)),600),'center','middle');}}
+  {const cv=$('t2-plot'),[ctx,w,h]=prep(cv,w=>w<560?0.78:0.62,460),st={2:90,4:90,6:60,8:45}[p],cyc=360/pp,xt=[],xtop=[];
+   for(let d=0;d<=360;d+=st)xt.push([d,d+'°']);for(let k=0;k<=pp;k++)xtop.push([k*cyc,k*360+'°']);
+   const fr=frame(ctx,w,h,{x0:0,x1:360,y0:-1.3,y1:1.3,xt,xtop,yt:[[-1,'−1'],[0,'0'],[1,'1']],xl:'rotor angle θm over one revolution · top axis θe',yu:'per unit',
+     bg:(X,Y,L,R,T,B)=>{for(let k=0;k<pp;k++){if(k%2){ctx.fillStyle=K.panel2;ctx.fillRect(X(k*cyc),T,X((k+1)*cyc)-X(k*cyc),h-T-B);}txt(ctx,'cycle '+(k+1),X((k+0.5)*cyc),T+6,K.muted,fnt(10.5),'center','top');}}});
+   const n=Math.max(2,Math.ceil(xn*2));
+   series(ctx,fr,x=>Math.cos(pp*x*DEG),0,360,720,K.copper,1.5,null,0.3);series(ctx,fr,x=>-Math.sin(pp*x*DEG),0,360,720,K.accent,1.5,[5,4],0.3);
+   if(xn>0.3){series(ctx,fr,x=>Math.cos(pp*x*DEG),0,xn,n,K.copper,2.8);series(ctx,fr,x=>-Math.sin(pp*x*DEG),0,xn,n,K.accent,2.4,[6,4]);}
+   vline(ctx,fr,xn,K.fg,1.2);dot(ctx,fr.X(xn),fr.Y(Math.cos(te)),4.5,K.copper);dot(ctx,fr.X(xn),fr.Y(-Math.sin(te)),4.5,K.accent);}
+  const el=$('t2-th');if(document.activeElement!==el){const v=Math.floor(xn)%360;if(+el.value!==v){el.value=v;$('t2-th-o').textContent=v+'°';}}
+  ro('t2-ro',[['Poles p',p+' ('+pp+' N–S pair'+(pp>1?'s':'')+')'],['θ<sub>m</sub> this turn',fmt(xn,1)+'°'],['θ<sub>e</sub> = (p/2)·θ<sub>m</sub>',fmt(pp*xn,1)+'°'],
+    ['Cycles per turn','p/2 = '+pp],['Turns completed',String(Math.floor(thr/TAU+1e-9))],['Cycles completed',String(Math.floor(pp*thr/TAU+1e-9))]]);}
+function t2table(){$('t2-tb').innerHTML=[2,4,6,8,10,12].map(p=>'<tr'+(p===T2.p?' class="on"':'')+'><td>'+p+'</td><td>'+p/2+'</td><td>'+120*50/p+'</td><td>'+120*60/p+'</td></tr>').join('');}
+
+/* =========================== TAB 3: rotating field =========================== */
+const T3={wt:0,p:2,f:60,play:!reduce,cps:0.4,pre:'bal',k:[1,1,1],ph:[0,120*DEG,240*DEG]};
+const PRE={bal:[[1,1,1],[0,120,240]],swap:[[1,1,1],[0,240,120]],openc:[[1,1,0],[0,180,0]],ub:[[1,0.6,1],[0,120,240]],aonly:[[1,0,0],[0,0,0]]};
+// i_x = k_x cos(wt - ph_x); space vector F = sum i_x e^{j ax_x}
+function sv(wt){const cur=[0,0,0];let Fx=0,Fy=0;for(let x=0;x<3;x++){cur[x]=T3.k[x]*Math.cos(wt-T3.ph[x]);Fx+=cur[x]*Math.cos(AX[x]);Fy+=cur[x]*Math.sin(AX[x]);}return{cur,Fx,Fy};}
+function seq(){let fx=0,fy=0,bx=0,by=0;for(let x=0;x<3;x++){const re=T3.k[x]*Math.cos(-T3.ph[x]),im=T3.k[x]*Math.sin(-T3.ph[x]),c=Math.cos(AX[x]),s=Math.sin(AX[x]);
+  fx+=re*c-im*s;fy+=re*s+im*c;bx+=re*c+im*s;by+=re*s-im*c;}return{Ff:0.5*Math.hypot(fx,fy),Fb:0.5*Math.hypot(bx,by),af:Math.atan2(fy,fx),ab:Math.atan2(by,bx)};}
+function drawT3(){const wt=T3.wt,S=sv(wt),Q=seq(),pp=T3.p/2,col=PHC(),mag=Math.hypot(S.Fx,S.Fy),Fth=t=>S.Fx*Math.cos(pp*t)+S.Fy*Math.sin(pp*t);
+  {const cv=$('t3-sec'),[ctx,w,h]=prep(cv,1,520),g=geom(w/2,h/2,Math.min(w,h)/2-6);
+   stator(ctx,g);gapBand(ctx,g,Fth,1.8);gapArrows(ctx,g,Fth,1.8,48);rotorDisc(ctx,g);shaft(ctx,g);phaseConductors(ctx,g,T3.p,S.cur,true);
+   if(T3.p===2){ctx.save();ctx.setLineDash([3,5]);ctx.lineWidth=1;ctx.globalAlpha=0.6;for(let x=0;x<3;x++){ctx.strokeStyle=col[x];const[X,Y]=P(g.cx,g.cy,g.Rr*0.97,AX[x]);ctx.beginPath();ctx.moveTo(g.cx,g.cy);ctx.lineTo(X,Y);ctx.stroke();}ctx.restore();
+     const u=g.Rr*0.5;let x0=g.cx,y0=g.cy;for(let x=0;x<3;x++){const L=S.cur[x]*u,x1=x0+L*Math.cos(AX[x]),y1=y0-L*Math.sin(AX[x]);arrow(ctx,x0,y0,x1,y1,col[x],3,9);x0=x1;y0=y1;}
+     arrow(ctx,g.cx,g.cy,x0,y0,K.res,3.6,12);}}
+  {const cv=$('t3-sv'),[ctx,w,h]=prep(cv,1,520),cx=w/2,cy=h/2,u=Math.min(w,h)/2/2.15;
+   ctx.lineWidth=1;ctx.strokeStyle=K.grid;for(const r of[0.5,1,1.5,2]){ctx.beginPath();ctx.arc(cx,cy,r*u,0,TAU);ctx.stroke();}
+   txt(ctx,'1.5',cx+1.5*u+3,cy+4,K.muted,fnt(10),'left','top');
+   for(let x=0;x<3;x++){const[X,Y]=P(cx,cy,2*u,AX[x]);ctx.save();ctx.strokeStyle=col[x];ctx.globalAlpha=0.45;ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(X,Y);ctx.stroke();ctx.restore();
+     txt(ctx,'abc'[x]+'-axis',X,Y+(x===2?4:-4),col[x],fnt(11,600),x===0?'right':'center',x===2?'top':'bottom');}
+   ctx.beginPath();for(let k=0;k<=180;k++){const q=sv(TAU*k/180),X=cx+q.Fx*u,Y=cy-q.Fy*u;k?ctx.lineTo(X,Y):ctx.moveTo(X,Y);}ctx.strokeStyle=K.muted;ctx.lineWidth=1.3;ctx.stroke();
+   const af=Q.af+wt,fx=Q.Ff*Math.cos(af),fy=Q.Ff*Math.sin(af);ctx.save();ctx.setLineDash([6,4]);
+   if(Q.Ff>0.01)arrow(ctx,cx,cy,cx+fx*u,cy-fy*u,K.accent,2,8);if(Q.Fb>0.01)arrow(ctx,cx+fx*u,cy-fy*u,cx+S.Fx*u,cy-S.Fy*u,K.warn,2,8);ctx.restore();
+   let x0=cx,y0=cy;for(let x=0;x<3;x++){const L=S.cur[x]*u,x1=x0+L*Math.cos(AX[x]),y1=y0-L*Math.sin(AX[x]);arrow(ctx,x0,y0,x1,y1,col[x],2.6,9);x0=x1;y0=y1;}
+   arrow(ctx,cx,cy,x0,y0,K.res,3.6,12);txt(ctx,'|F| = '+fmt(mag,2)+' Fmax',8,14,K.fg,fnt(12,600),'left','middle');}
+  {const cv=$('t3-cur'),[ctx,w,h]=prep(cv,w=>w<560?0.7:0.6,360),xt=[];for(let d=0;d<=360;d+=90)xt.push([d,d+'°']);
+   const fr=frame(ctx,w,h,{x0:0,x1:360,y0:-1.25,y1:1.25,xt,yt:[[-1,'−1'],[0,'0'],[1,'1']],xl:'ωt, electrical degrees',yu:'current, per unit'});
+   for(let x=0;x<3;x++)series(ctx,fr,d=>T3.k[x]*Math.cos(d*DEG-T3.ph[x]),0,360,180,col[x],2);
+   const xn=((wt/DEG)%360+360)%360;vline(ctx,fr,xn,K.fg,1.2);for(let x=0;x<3;x++)dot(ctx,fr.X(xn),fr.Y(S.cur[x]),4,col[x]);}
+  {const cv=$('t3-dev'),[ctx,w,h]=prep(cv,w=>w<560?0.7:0.6,360),xt=[];for(let d=0;d<=360;d+=60)xt.push([d,d+'°']);
+   const xtop=pp>1?xt.map(([d])=>[d,fmt(d/pp,0)+'°']):null;
+   const fr=frame(ctx,w,h,{x0:0,x1:360,y0:-1.9,y1:1.9,xt,xtop,yt:[[-1.5,'−1.5'],[-1,'−1'],[0,'0'],[1,'1'],[1.5,'1.5']],xl:pp>1?'θe along the gap · top axis θm':'θ along the gap from the a-axis (θe = θm)',yu:'MMF, × Fmax'});
+   for(let x=0;x<3;x++)series(ctx,fr,d=>S.cur[x]*Math.cos(d*DEG-AX[x]),0,360,180,col[x],1.5,null,0.85);
+   series(ctx,fr,d=>S.Fx*Math.cos(d*DEG)+S.Fy*Math.sin(d*DEG),0,360,240,K.res,3);
+   if(mag>0.01){const pk=((Math.atan2(S.Fy,S.Fx)/DEG)%360+360)%360;dot(ctx,fr.X(pk),fr.Y(mag),5,K.res);}}
+  const el=$('t3-wt');if(document.activeElement!==el){const v=Math.floor(((wt/DEG)%360+360)%360)%360;if(+el.value!==v){el.value=v;$('t3-wt-o').textContent=v+'°';}}
+  const ns=120*T3.f/T3.p,ff=Q.Ff,fb=Q.Fb;let type;
+  if(ff<1e-6&&fb<1e-6)type='none';else if(fb<0.005)type='rotating forward (a→b→c)';else if(ff<0.005)type='rotating backward (a→c→b)';
+  else if(Math.abs(ff-fb)<0.005)type='pulsating, does not rotate';else type='elliptical, mostly '+(ff>fb?'forward':'backward');
+  const pkE=((Math.atan2(S.Fy,S.Fx)/DEG)%360+360)%360;
+  ro('t3-ro',[['ωt',fmt(((wt/DEG)%360+360)%360,0)+'°'],['i<sub>a</sub>, i<sub>b</sub>, i<sub>c</sub>',S.cur.map(c=>fmt(c,2)).join(', ')],['|F| now',fmt(mag,3)+' F<sub>max</sub>'],
+    ['Forward part F<sub>f</sub>',fmt(ff,3)],['Backward part F<sub>b</sub>',fmt(fb,3)],['Field',type],['Peak position',mag>0.01?fmt(pkE,0)+'°e = '+fmt(pkE/pp,0)+'°m':'—'],['n<sub>s</sub> = 120f/p',fmt(ns,0)+' r/min']]);}
+
+/* =========================== TAB 4: synchronous vs induction =========================== */
+const T4={wt:0,p:4,f:60,s:0.05,delta:30*DEG,cps:1,play:!reduce,thr:0,bc:0,B:36};
+function adv4(dt){const d=dt*TAU*T4.cps,pp=T4.p/2;T4.wt+=d;T4.thr+=d*(1-T4.s)/pp;T4.bc+=d*T4.s/TAU;}
+function drawT4(){const pp=T4.p/2,s=T4.s,wt=T4.wt,phi=Math.atan(4*s),Irel=s>0?(s/Math.sqrt(1+16*s*s))*Math.sqrt(17):0,cur=AX.map(a=>Math.cos(wt-a)),field=t=>Math.cos(pp*t-wt),tB=wt/pp;
+  {const cv=$('t4-sync'),[ctx,w,h]=prep(cv,1,480),g=geom(w/2,h/2,Math.min(w,h)/2-6),thr=(wt-T4.delta)/pp;
+   stator(ctx,g);gapBand(ctx,g,field,1);phaseConductors(ctx,g,T4.p,cur,false);salient(ctx,g,T4.p,thr);axisB(ctx,g,tB);if(T4.delta>0.02)arcLabel(ctx,g,thr,tB,'δ');}
+  {const cv=$('t4-ind'),[ctx,w,h]=prep(cv,1,480),g=geom(w/2,h/2,Math.min(w,h)/2-6),B=T4.B,rb=g.Rr*0.86,cr=Math.max(2,Math.min(0.045*g.R,0.4*rb*TAU/B));
+   stator(ctx,g);gapBand(ctx,g,field,1);phaseConductors(ctx,g,T4.p,cur,false);rotorDisc(ctx,g);shaft(ctx,g);
+   for(let k=0;k<B;k++){const t=T4.thr+TAU*k/B,ib=s>0?Math.cos(pp*t-wt+phi):0,[X,Y]=P(g.cx,g.cy,rb,t);conductor(ctx,X,Y,cr,ib,K.copper,ib);
+     if(k===0){ctx.beginPath();ctx.arc(X,Y,cr+3.5,0,TAU);ctx.strokeStyle=K.accent;ctx.lineWidth=2;ctx.stroke();}}
+   axisB(ctx,g,tB);
+   if(s>0){const tF=(wt-phi-Math.PI/2)/pp,L=g.Rr*0.62*Math.min(1,0.35+0.65*Irel),[x,y]=P(g.cx,g.cy,L,tF);arrow(ctx,g.cx,g.cy,x,y,K.copper,3.2,10);
+     const[lx,ly]=P(g.cx,g.cy,L+11,tF);txt(ctx,'Fr',lx,ly,K.copper,fnt(12,600),'center','middle');arcLabel(ctx,g,tF,tB,'90°+φ₂');}}
+  {const cv=$('t4-scope'),[ctx,w,h]=prep(cv,w=>w<560?0.6:0.27,280),Wc=20,xt=[];for(let c=-20;c<=0;c+=5)xt.push([c,c===0?'now':fmt(c,0)]);
+   const fr=frame(ctx,w,h,{x0:-Wc,x1:0,y0:-1.3,y1:1.9,xt,yt:[[-1,'−1'],[0,'0'],[1,'1']],xl:'stator cycles ago'});
+   series(ctx,fr,c=>Math.cos(wt+c*TAU),-Wc,0,Wc*40,K.pa,1.2,null,0.8);
+   const Psi=pp*T4.thr-wt+phi;series(ctx,fr,c=>s>0?Math.cos(Psi-s*c*TAU):0,-Wc,0,800,K.copper,2.8);
+   txt(ctx,'stator ia: f = '+fmt(T4.f,0)+' Hz',fr.L+8,fr.T+12,K.pa,fnt(11,600),'left','middle');
+   txt(ctx,'ringed bar: fr = s·f = '+fmt(s*T4.f,2)+' Hz',fr.L+8,fr.T+28,K.copper,fnt(11,600),'left','middle');}
+  $('t4-warn').hidden=s>0;
+  const ns=120*T4.f/T4.p,n=(1-s)*ns,tq=s>0?8*s/(1+16*s*s):0;
+  ro('t4-ro',[['Field speed n<sub>s</sub> = 120f/p',fmt(ns,0)+' r/min'],['Synchronous rotor',fmt(ns,0)+' r/min'],['Induction rotor (1−s)n<sub>s</sub>',fmt(n,0)+' r/min'],
+    ['Field slips past the cage',fmt(s*ns,0)+' r/min'],['Bar current f<sub>r</sub> = s·f',fmt(s*T4.f,2)+' Hz'],['Torque, simple model',s>0?fmt(tq,2)+' T<sub>max</sub>':'0 (no slip)'],
+    ['Stator cycles',fmt(wt/TAU,1)],['Synchronous rotor turns',fmt(wt/TAU/pp,2)],['Induction rotor turns',fmt(T4.thr/TAU,2)],['Bar-current cycles',fmt(T4.bc,2)]]);}
+function reset4(){T4.wt=0;T4.thr=0;T4.bc=0;}
+
+/* =========================== controls =========================== */
+function seg(id,get,set){const el=$(id),upd=()=>{for(const b of el.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.v===String(get())));};
+  el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!el.contains(b))return;set(b.dataset.v);upd();});upd();return upd;}
+function range(id,f,set){const el=$(id),o=$(id+'-o'),upd=()=>{if(o)o.textContent=f(+el.value);};el.addEventListener('input',()=>{set(+el.value);upd();});upd();return{el,upd};}
+function playBtn(id,obj){const b=$(id),u=()=>{b.textContent=obj.play?'Pause':'Play';};b.addEventListener('click',()=>{obj.play=!obj.play;lastT=0;u();});u();return u;}
+
+// Tab 1
+seg('t1-step',()=>T1.step,v=>{T1.step=+v;if(T1.step===4&&!T1.seen4){T1.seen4=true;setEx41();}t1ui();drawT1();});
+range('t1-i',v=>fmt(v,1)+' A',v=>{T1.i=v;drawT1();});
+range('t1-probe',v=>v+'°',v=>{T1.probe=v;drawT1();});
+range('t1-H',v=>String(v),v=>{T1.H=v;drawT1();});
+const upP1=seg('t1-p',()=>T1.p,v=>{T1.p=+v;drawT1();});
+const rN=range('t1-n',v=>v+' (γ = '+fmt(60/v,1)+'°)',v=>{T1.n=v;$('t1-m').max=v;if(T1.m>v){T1.m=v;$('t1-m').value=v;}rM.upd();drawT1();});
+const rM=range('t1-m',v=>v===0?'0, full pitch':v+' (ρ = '+fmt(180-v*60/T1.n,0)+'°)',v=>{T1.m=v;drawT1();});
+function setEx41(){T1.p=2;T1.n=4;T1.m=0;$('t1-n').value=4;$('t1-m').max=4;$('t1-m').value=0;rN.upd();rM.upd();upP1();}
+$('t1-ex').addEventListener('click',()=>{setEx41();drawT1();});
+// Tab 2
+seg('t2-p',()=>T2.p,v=>{T2.p=+v;t2table();drawT2();});
+const up2=playBtn('t2-play',T2);
+$('t2-reset').addEventListener('click',()=>{T2.thm=0;drawT2();});
+range('t2-th',v=>v+'°',v=>{T2.play=false;up2();T2.thm=Math.floor(T2.thm/TAU+1e-9)*TAU+v*DEG;drawT2();});
+range('t2-sp',v=>fmt(v,2)+' rev/s',v=>{T2.speed=v;});
+// Tab 3
+seg('t3-pre',()=>T3.pre,v=>{T3.pre=v;const[k,ph]=PRE[v];T3.k=k.slice();T3.ph=ph.map(d=>d*DEG);drawT3();});
+const up3=playBtn('t3-play',T3);
+range('t3-wt',v=>v+'°',v=>{T3.play=false;up3();T3.wt=v*DEG;drawT3();});
+range('t3-sp',v=>fmt(v,2)+' cycles/s',v=>{T3.cps=v;});
+seg('t3-p',()=>T3.p,v=>{T3.p=+v;drawT3();});
+seg('t3-f',()=>T3.f,v=>{T3.f=+v;drawT3();});
+// Tab 4
+const up4p=seg('t4-p',()=>T4.p,v=>{T4.p=+v;reset4();drawT4();});
+const up4f=seg('t4-f',()=>T4.f,v=>{T4.f=+v;drawT4();});
+const rS=range('t4-s',v=>fmt(v*100,1)+' %',v=>{T4.s=v;drawT4();});
+range('t4-d',v=>v+'°',v=>{T4.delta=v*DEG;drawT4();});
+range('t4-sp',v=>fmt(v,1)+' cycles/s',v=>{T4.cps=v;});
+playBtn('t4-play',T4);
+$('t4-reset').addEventListener('click',()=>{reset4();drawT4();});
+function preset4(p,f,s){T4.p=p;T4.f=f;T4.s=s;$('t4-s').value=s;rS.upd();up4p();up4f();reset4();drawT4();}
+$('t4-ex51').addEventListener('click',()=>preset4(4,60,0.05));
+$('t4-ex2').addEventListener('click',()=>preset4(2,60,0.03));
+
+/* =========================== tabs, loop, theme =========================== */
+const TABS=['mmf','angles','field','rotors'],DRAW={mmf:drawT1,angles:drawT2,field:drawT3,rotors:drawT4};
+function show(name){if(!DRAW[name])name='mmf';active=name;for(const t of TABS){$('p-'+t).hidden=t!==name;const b=$('tab-'+t);b.setAttribute('aria-selected',String(t===name));b.tabIndex=t===name?0:-1;}lastT=0;DRAW[name]();}
+document.querySelectorAll('.tab').forEach(b=>{b.addEventListener('click',()=>{const t=b.dataset.t;show(t);try{if(location.hash.slice(1)!==t)location.hash=t;}catch(e){}});
+  b.addEventListener('keydown',e=>{const i=TABS.indexOf(b.dataset.t);let j=-1;if(e.key==='ArrowRight')j=(i+1)%4;else if(e.key==='ArrowLeft')j=(i+3)%4;if(j>=0){e.preventDefault();const nb=$('tab-'+TABS[j]);nb.focus();nb.click();}});});
+window.addEventListener('hashchange',()=>{const t=location.hash.slice(1);if(DRAW[t]&&t!==active)show(t);});
+function loop(t){const dt=lastT?Math.min(0.05,(t-lastT)/1000):0;lastT=t;
+  if(active==='angles'&&T2.play){T2.thm+=dt*TAU*T2.speed;drawT2();}
+  else if(active==='field'&&T3.play){T3.wt+=dt*TAU*T3.cps;drawT3();}
+  else if(active==='rotors'&&T4.play){adv4(dt);drawT4();}
+  requestAnimationFrame(loop);}
+t1ui();t2table();show(location.hash.slice(1)||'mmf');requestAnimationFrame(loop);
+const onTheme=()=>{readColors();DRAW[active]();};
+if(window.matchMedia){const mq=matchMedia('(prefers-color-scheme: dark)');if(mq.addEventListener)mq.addEventListener('change',onTheme);else if(mq.addListener)mq.addListener(onTheme);}
+new MutationObserver(onTheme).observe(root,{attributes:true,attributeFilter:['data-theme','class']});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>DRAW[active]());
+let lastW=0;const wrapEl=document.querySelector('.wrap');
+if(window.ResizeObserver)new ResizeObserver(es=>{const w=es[0].contentRect.width;if(Math.abs(w-lastW)>0.5){lastW=w;requestAnimationFrame(()=>DRAW[active]());}}).observe(wrapEl);
+else window.addEventListener('resize',()=>DRAW[active]());
+})();
+</script>
+
+</body></html>

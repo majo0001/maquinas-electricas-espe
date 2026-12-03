@@ -1,0 +1,746 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Core Loss Separation Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<style>
+/* Layout: one centered column. Header, then the steel-and-core panel with the live loss split,
+   then two experiment tabs, each: controls row, chart, results, test record, prompts to try. */
+:root{
+  --bg:#f3f6f2; --surface:#fbfcfa; --surface-2:#edf1eb; --line:#d9e0d8;
+  --ink:#142019; --ink-2:#44514a; --muted:#5f6b64;
+  --grid:#e5eae4; --axis:#b9c3bb;
+  --accent:#285a2d; --accent-ink:#ffffff; --accent-soft:#e1ece0;
+  --brand-red:#be2828;
+  --s-h:#1baf7a; --s-e:#2a78d6; --s-m:#eb6834;
+  --area:.16;
+  --warn-bg:#fbf1d9; --warn-line:#e2bf62; --warn-ink:#4f3a00;
+  --shadow:0 8px 28px rgba(20,32,25,.14);
+  --font-display:"IBM Plex Sans Condensed","IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e1411; --surface:#151d18; --surface-2:#1c2620; --line:#2b3730;
+    --ink:#e6ede8; --ink-2:#b6c2ba; --muted:#93a198;
+    --grid:#222d27; --axis:#3b4940;
+    --accent:#8fcb94; --accent-ink:#0e1411; --accent-soft:#1c3021;
+    --brand-red:#e07070;
+    --s-h:#199e70; --s-e:#3987e5; --s-m:#d95926;
+    --area:.24;
+    --warn-bg:#2b2410; --warn-line:#806423; --warn-ink:#f1d48a;
+    --shadow:0 8px 28px rgba(0,0,0,.5);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1411; --surface:#151d18; --surface-2:#1c2620; --line:#2b3730;
+  --ink:#e6ede8; --ink-2:#b6c2ba; --muted:#93a198;
+  --grid:#222d27; --axis:#3b4940;
+  --accent:#8fcb94; --accent-ink:#0e1411; --accent-soft:#1c3021;
+  --brand-red:#e07070;
+  --s-h:#199e70; --s-e:#3987e5; --s-m:#d95926;
+  --area:.24;
+  --warn-bg:#2b2410; --warn-line:#806423; --warn-ink:#f1d48a;
+  --shadow:0 8px 28px rgba(0,0,0,.5);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:400 15px/1.55 var(--font-body);-webkit-font-smoothing:antialiased}
+.wrap{max-width:1080px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 56px;display:flex;flex-direction:column;gap:22px}
+h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0;color:var(--ink)}
+h1{font-size:clamp(30px,4.4vw,42px);font-weight:700;line-height:1.06;letter-spacing:-.005em}
+h2{font-size:21px;font-weight:600;line-height:1.2}
+h3{font-size:16.5px;font-weight:600;line-height:1.25}
+p{margin:0}
+i{font-style:italic}
+sub,sup{font-size:.72em;line-height:0}
+.eyebrow{display:flex;align-items:center;gap:10px;font:600 12px/1.2 var(--font-body);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
+.mark{width:9px;height:16px;flex:none;background:linear-gradient(90deg,var(--accent) 0 3px,transparent 3px 6px,var(--brand-red) 6px 9px)}
+.head{display:flex;flex-direction:column;gap:10px}
+.lede{max-width:66ch;color:var(--ink-2);font-size:16.5px}
+.sub{font-size:13.5px;color:var(--muted)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:18px;display:flex;flex-direction:column;gap:18px}
+.panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.panel-head>div{display:flex;flex-direction:column;gap:2px}
+.eqs{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.eq{background:var(--surface-2);border-radius:6px;padding:10px 12px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.eq .f{font-size:16px;overflow-x:auto;white-space:nowrap;padding-block:2px}
+.eq .c{font-size:12.5px;color:var(--muted)}
+.grid-ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px 22px}
+.ctl{display:flex;flex-direction:column;gap:5px;min-width:0}
+.ctl label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13.5px;color:var(--ink-2)}
+.ctl output{font:500 13.5px var(--font-mono);color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
+.hint{font-size:12.5px;color:var(--muted)}
+input[type=range]{width:100%;margin:0;height:22px;accent-color:var(--accent);cursor:pointer}
+.geom{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-end}
+.num{display:flex;flex-direction:column;gap:4px;font-size:13.5px;color:var(--ink-2)}
+.num input{width:110px;font:500 14px var(--font-mono);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+.geom-out{font-size:13.5px;color:var(--ink-2);padding-bottom:7px}
+.rated{display:flex;flex-direction:column;gap:12px;border-top:1px solid var(--line);padding-top:16px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.stat{display:flex;flex-direction:column;gap:1px}
+.stat .k{font-size:12.5px;color:var(--muted)}
+.stat .v{font:600 23px/1.2 var(--font-body);color:var(--ink)}
+.bar{display:flex;gap:2px;height:14px}
+.bar span{display:block;flex-basis:0;border-radius:3px;min-width:2px}
+.bar .bh{background:var(--s-h)} .bar .be{background:var(--s-e)}
+.bar-legend{display:flex;gap:6px 20px;flex-wrap:wrap;font-size:13px;color:var(--ink-2)}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:7px;vertical-align:-1px;background:var(--k)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tab{appearance:none;border:0;background:none;font:600 16px/1.25 var(--font-display);color:var(--ink-2);padding:10px 14px;border-bottom:3px solid transparent;margin-bottom:-1px;cursor:pointer;text-align:left}
+@media (max-width:560px){.tab{flex:1 1 0;padding:10px 8px}}
+.tab:hover{color:var(--ink)}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.tab:focus-visible,.btn:focus-visible,input:focus-visible,.hit:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tabpanel{display:flex;flex-direction:column;gap:16px;padding-top:18px}
+.intro{max-width:78ch;color:var(--ink-2)}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px 22px;align-items:end}
+.actions{display:flex;gap:10px 14px;flex-wrap:wrap;align-items:center}
+.btn{appearance:none;font:500 14px var(--font-body);border-radius:6px;padding:8px 14px;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--ink);white-space:nowrap}
+.btn:hover{border-color:var(--axis)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent}
+.switch{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink);cursor:pointer}
+.switch input{width:18px;height:18px;margin:0;accent-color:var(--accent)}
+.vf{font-size:13.5px;color:var(--ink-2)}
+.vf b{color:var(--ink);font-weight:600}
+.note{font-size:13.5px;color:var(--ink-2);max-width:80ch}
+.warn{display:flex;gap:10px;align-items:flex-start;background:var(--warn-bg);border:1px solid var(--warn-line);color:var(--warn-ink);border-radius:8px;padding:10px 12px;font-size:13.5px}
+.warn svg{flex:none;margin-top:1px}
+.chart-card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 14px 6px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--ink-2)}
+.lk{display:inline-flex;align-items:center;gap:7px}
+.k-line{width:18px;border-top:2px solid var(--k)}
+.k-dot{width:10px;height:10px;border-radius:50%;background:var(--k)}
+.k-area{width:14px;height:12px;border-radius:2px;background:color-mix(in srgb,var(--k) 28%,transparent);border-top:2px solid var(--k)}
+.chart{position:relative;width:100%;min-width:0}
+.chart svg{display:block;width:100%;height:auto}
+.gridline{stroke:var(--grid);stroke-width:1}
+.axisline{stroke:var(--axis);stroke-width:1}
+.tick{font:400 11.5px var(--font-mono);fill:var(--muted)}
+.atitle{font:500 12.5px var(--font-body);fill:var(--ink-2)}
+.ann{font:500 12.5px var(--font-body);fill:var(--ink)}
+.ann2{font:400 12.5px var(--font-body);fill:var(--ink-2)}
+.area-h{fill:var(--s-h);fill-opacity:var(--area)}
+.area-e{fill:var(--s-e);fill-opacity:var(--area)}
+.ln-h{stroke:var(--s-h);stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.ln-e{stroke:var(--s-e);stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.ln-fit{stroke:var(--s-m);stroke-width:2;fill:none;stroke-linecap:round}
+.ln-fit.dash{stroke-dasharray:6 5}
+.pt{fill:var(--s-m);stroke:var(--surface);stroke-width:2}
+.tri,.bracket{stroke:var(--ink-2);stroke-width:1.25;fill:none}
+.xhair{stroke:var(--axis);stroke-width:1}
+.hit{fill:transparent;cursor:pointer;outline:none}
+.tip{position:absolute;top:6px;left:0;pointer-events:none;background:var(--surface);border:1px solid var(--line);border-radius:6px;box-shadow:var(--shadow);padding:8px 10px;font-size:12.5px;line-height:1.5;z-index:2}
+.tip .t{font-weight:600;color:var(--ink);margin-bottom:3px;white-space:nowrap}
+.tip .r{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.tip .r b{font:600 12.5px var(--font-mono);color:var(--ink);min-width:64px;text-align:right}
+.tip .r .l{color:var(--ink-2)}
+.tip .key{width:12px;border-top:2px solid var(--k,transparent)}
+.results{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.readout{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.readout .k{font-size:12.5px;color:var(--muted)}
+.readout .v{font:600 27px/1.15 var(--font-body);color:var(--ink)}
+.readout .s{font-size:12.5px;color:var(--ink-2)}
+.fitline{font-size:14px;color:var(--ink-2)}
+.fitline .m{color:var(--ink);font-weight:500}
+.res-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:14px;align-items:start}
+@media (max-width:780px){.res-grid{grid-template-columns:minmax(0,1fr)}}
+.card2{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.n-out{font-size:13.5px;color:var(--ink-2);line-height:1.7}
+.n-out .m{color:var(--ink)}
+.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--surface);min-width:0}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{padding:7px 12px;text-align:right;white-space:nowrap}
+th{font:600 12px var(--font-body);color:var(--ink-2);background:var(--surface-2)}
+th:first-child,td:first-child{text-align:left}
+td{font-family:var(--font-mono);font-variant-numeric:tabular-nums;border-top:1px solid var(--line);color:var(--ink)}
+td.lbl{font-family:var(--font-body)}
+td .u{color:var(--muted);font-size:12px}
+.record{display:flex;flex-direction:column;gap:10px}
+.record-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.try{border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:8px}
+.try ul{margin:0;padding-left:1.15em;display:flex;flex-direction:column;gap:5px;color:var(--ink-2);font-size:14px;max-width:85ch}
+.foot{font-size:12.5px;color:var(--muted);max-width:90ch}
+@media (prefers-reduced-motion:no-preference){.btn,.tab{transition:color .15s,border-color .15s,filter .15s}}
+</style>
+
+<div class="wrap">
+  <header class="head">
+    <p class="eyebrow"><span class="mark" aria-hidden="true"></span>Electrical Machines · Class 05 · Topic 1.2.6</p>
+    <h1>Core Loss Separation Lab</h1>
+    <p class="lede">Run the two open-circuit experiments of slide 11 on the 50 kVA, 2400:240 V transformer, and see how the test data split the core loss into hysteresis and eddy-current loss.</p>
+  </header>
+
+  <section class="panel" aria-labelledby="core-h">
+    <div class="panel-head">
+      <div><h2 id="core-h">Steel and core</h2><p class="sub">Change the material or the core. Both experiments update.</p></div>
+      <button type="button" class="btn ghost" id="reset">Reset to class values</button>
+    </div>
+    <div class="eqs">
+      <div class="eq"><div class="f"><i>B</i><sub>max</sub> = <i>V</i> / (4.44 <i>f N</i><sub>1</sub> <i>A</i><sub>c</sub>)</div><div class="c">EMF equation (Class 03): the voltage sets the flux</div></div>
+      <div class="eq"><div class="f"><i>P</i><sub>h</sub> = <i>k</i><sub>h</sub> <i>f</i> <i>B</i><sub>max</sub><sup><i>n</i></sup> V<sub>core</sub></div><div class="c">Hysteresis loss (Steinmetz)</div></div>
+      <div class="eq"><div class="f"><i>P</i><sub>e</sub> = <i>k</i><sub>e</sub> <i>f</i><sup>2</sup> <i>B</i><sub>max</sub><sup>2</sup> <i>t</i><sup>2</sup> V<sub>core</sub>,&ensp;<i>k</i><sub>e</sub> = π<sup>2</sup>/(6<i>ρ</i>)</div><div class="c">Eddy-current loss in thin laminations</div></div>
+    </div>
+    <div class="grid-ctl">
+      <div class="ctl"><label for="kh"><span>Hysteresis coefficient <i>k</i><sub>h</sub></span><output data-for="kh"></output></label><input type="range" id="kh" data-k="kh" min="20" max="120" step="1"><p class="hint">Energy lost per cycle in 1 m³ of iron at 1 T</p></div>
+      <div class="ctl"><label for="n"><span>Steinmetz exponent <i>n</i></span><output data-for="n"></output></label><input type="range" id="n" data-k="n" min="1.4" max="2.4" step="0.05"><p class="hint">Material property, typically 1.5 to 2.5</p></div>
+      <div class="ctl"><label for="t"><span>Lamination thickness <i>t</i></span><output data-for="t"></output></label><input type="range" id="t" data-k="t" min="0.18" max="0.65" step="0.01"><p class="hint">Common sheets: 0.23, 0.27, 0.30, 0.35, 0.50 mm</p></div>
+      <div class="ctl"><label for="rho"><span>Steel resistivity <i>ρ</i></span><output data-for="rho"></output></label><input type="range" id="rho" data-k="rho" min="0.15" max="0.70" step="0.01"><p class="hint">About 0.15 without silicon, 0.48 with 3 % Si</p></div>
+    </div>
+    <div class="geom">
+      <div class="num"><label for="N1">HV turns <i>N</i><sub>1</sub></label><input type="number" id="N1" data-k="N1" min="1" step="1" inputmode="numeric"></div>
+      <div class="num"><label for="Ac">Net iron area <i>A</i><sub>c</sub> [cm²]</label><input type="number" id="Ac" data-k="Ac" min="1" step="1" inputmode="decimal"></div>
+      <div class="num"><label for="lc">Mean path <i>l</i><sub>c</sub> [m]</label><input type="number" id="lc" data-k="lc" min="0.1" step="0.1" inputmode="decimal"></div>
+      <p class="geom-out" id="geom-out"></p>
+    </div>
+    <p class="hint">Voltages refer to the HV winding. In the lab the OC test is made on the LV winding: divide the voltages by <i>a</i> = 10 (2400 V on HV is 240 V on LV). <i>B</i><sub>max</sub> and the losses are the same.</p>
+    <div class="rated">
+      <h3>Core loss at 2400 V and 60 Hz</h3>
+      <div class="stats">
+        <div class="stat"><span class="k">Peak flux density <i>B</i><sub>max</sub></span><span class="v" id="r-B"></span></div>
+        <div class="stat"><span class="k">Hysteresis <i>P</i><sub>h</sub></span><span class="v" id="r-Ph"></span></div>
+        <div class="stat"><span class="k">Eddy currents <i>P</i><sub>e</sub></span><span class="v" id="r-Pe"></span></div>
+        <div class="stat"><span class="k">Total <i>P</i><sub>core</sub></span><span class="v" id="r-P"></span></div>
+      </div>
+      <div class="bar" aria-hidden="true"><span class="bh" id="bar-h"></span><span class="be" id="bar-e"></span></div>
+      <div class="bar-legend"><span><span class="sw" style="--k:var(--s-h)"></span><span id="bl-h"></span></span><span><span class="sw" style="--k:var(--s-e)"></span><span id="bl-e"></span></span></div>
+    </div>
+  </section>
+
+  <section aria-label="Experiments">
+    <div class="tabs" role="tablist" aria-label="Experiments">
+      <button type="button" class="tab" role="tab" id="tab-a" aria-controls="panel-a" aria-selected="true">(a) Voltage sweep</button>
+      <button type="button" class="tab" role="tab" id="tab-b" aria-controls="panel-b" aria-selected="false" tabindex="-1">(b) Separation at constant V/f</button>
+    </div>
+
+    <div class="tabpanel" role="tabpanel" id="panel-a" aria-labelledby="tab-a">
+      <p class="intro">Keep <i>f</i> fixed and raise <i>V</i><sub>0</sub> in steps, reading <i>P</i><sub>0</sub> on the wattmeter (OC test, Class 04). At fixed <i>f</i>, <i>B</i><sub>max</sub> is proportional to <i>V</i><sub>0</sub>, so hysteresis grows as <i>V</i><sub>0</sub><sup><i>n</i></sup> and eddy loss as <i>V</i><sub>0</sub><sup>2</sup>. On log–log axes a power law <i>P</i><sub>0</sub> = <i>k V</i><sub>0</sub><sup><i>m</i></sup> is a straight line, and its slope is the exponent <i>m</i>.</p>
+      <div class="controls">
+        <div class="ctl"><label for="a-f"><span>Test frequency</span><output data-for="a.f"></output></label><input type="range" id="a-f" data-k="a.f" min="40" max="70" step="5"></div>
+        <div class="ctl"><label for="a-v0"><span>Lowest <i>V</i><sub>0</sub></span><output data-for="a.v0"></output></label><input type="range" id="a-v0" data-k="a.v0" min="10" max="60" step="5"><p class="hint" id="a-v0-h"></p></div>
+        <div class="ctl"><label for="a-v1"><span>Highest <i>V</i><sub>0</sub></span><output data-for="a.v1"></output></label><input type="range" id="a-v1" data-k="a.v1" min="80" max="120" step="5"><p class="hint" id="a-v1-h"></p></div>
+        <div class="ctl"><label for="a-np"><span>Readings</span><output data-for="a.np"></output></label><input type="range" id="a-np" data-k="a.np" min="3" max="10" step="1"></div>
+        <div class="ctl"><label for="a-err"><span>Wattmeter error</span><output data-for="a.err"></output></label><input type="range" id="a-err" data-k="a.err" min="0" max="3" step="0.1"></div>
+        <div class="actions"><button type="button" class="btn primary" id="a-re">Re-measure</button></div>
+      </div>
+      <p class="note" id="a-sat" hidden></p>
+      <div class="chart-card">
+        <div class="legend">
+          <span class="lk"><span class="k-dot" style="--k:var(--s-m)"></span><span>Measured <i>P</i><sub>0</sub></span></span>
+          <span class="lk"><span class="k-line" style="--k:var(--s-m)"></span>Least-squares line (dashed where extrapolated)</span>
+          <span class="lk"><span class="k-line" style="--k:var(--s-h)"></span>Hysteresis part (model)</span>
+          <span class="lk"><span class="k-line" style="--k:var(--s-e)"></span>Eddy part (model)</span>
+        </div>
+        <div class="chart" id="chart-a"></div>
+      </div>
+      <div class="results">
+        <div class="readout"><span class="k">Fitted slope <i>m</i></span><span class="v" id="a-m"></span><span class="s" id="a-m-s"></span></div>
+        <div class="readout"><span class="k">Doubling <i>V</i><sub>0</sub> multiplies <i>P</i><sub>0</sub> by</span><span class="v" id="a-x2"></span><span class="s">2<sup><i>m</i></sup>, read from the slope triangle</span></div>
+        <div class="readout"><span class="k">Eddy share of <i>P</i><sub>0</sub> at 2400 V</span><span class="v" id="a-share"></span><span class="s" id="a-share-s"></span></div>
+      </div>
+      <p class="note">The line tells you how <i>P</i><sub>0</sub> grows with voltage, so you can predict the core loss at other voltages. It cannot split <i>P</i><sub>0</sub> into its two parts, because both depend on <i>V</i><sub>0</sub> only through <i>B</i><sub>max</sub>. Experiment (b) does that.</p>
+      <div class="record">
+        <div class="record-head"><h3>Test record</h3><button type="button" class="btn" id="a-copy" data-label="Copy data">Copy data</button></div>
+        <div class="tbl-wrap"><table id="tbl-a"><thead><tr><th>Reading</th><th><i>V</i><sub>0</sub> [V]</th><th>% of rated</th><th><i>B</i><sub>max</sub> [T]</th><th><i>P</i><sub>0</sub> measured [W]</th><th><i>P</i><sub>h</sub> model [W]</th><th><i>P</i><sub>e</sub> model [W]</th></tr></thead><tbody></tbody></table></div>
+      </div>
+      <div class="try">
+        <h3>Try this</h3>
+        <ul>
+          <li>Raise <i>t</i> to 0.65 mm: eddy loss grows and <i>m</i> moves toward 2.</li>
+          <li>Lower <i>ρ</i> to 0.15 µΩ·m (steel without silicon): the same happens.</li>
+          <li>Set <i>n</i> to 2.00: both parts now grow as <i>V</i><sub>0</sub><sup>2</sup>, so <i>m</i> = 2 exactly.</li>
+          <li>Set the wattmeter error to ±2 % and press Re-measure a few times: <i>m</i> barely changes, because the readings span a wide voltage range.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="tabpanel" role="tabpanel" id="panel-b" aria-labelledby="tab-b" hidden>
+      <p class="intro">Change <i>f</i> and <i>V</i> together so that <i>V</i>/<i>f</i>, and therefore <i>B</i><sub>max</sub>, is the same at every reading. Then <i>P</i><sub>core</sub> = <i>C</i><sub>h</sub><i>f</i> + <i>C</i><sub>e</sub><i>f</i><sup>2</sup>. Dividing each reading by <i>f</i> gives the energy lost per cycle, <i>P</i><sub>core</sub>/<i>f</i> = <i>C</i><sub>h</sub> + <i>C</i><sub>e</sub><i>f</i>: a straight line. Hysteresis loses the same energy every cycle (flat band); the eddy loss per cycle grows with <i>f</i> (wedge).</p>
+      <div class="controls">
+        <div class="ctl"><label for="b-B"><span><i>B</i><sub>max</sub> during the test</span><output data-for="b.B"></output></label><input type="range" id="b-B" data-k="b.B" min="0.8" max="1.7" step="0.05"></div>
+        <div class="ctl"><label for="b-f0"><span>Lowest <i>f</i></span><output data-for="b.f0"></output></label><input type="range" id="b-f0" data-k="b.f0" min="10" max="50" step="5"></div>
+        <div class="ctl"><label for="b-f1"><span>Highest <i>f</i></span><output data-for="b.f1"></output></label><input type="range" id="b-f1" data-k="b.f1" min="55" max="100" step="5"></div>
+        <div class="ctl"><label for="b-np"><span>Readings</span><output data-for="b.np"></output></label><input type="range" id="b-np" data-k="b.np" min="3" max="8" step="1"></div>
+        <div class="ctl"><label for="b-err"><span>Wattmeter error</span><output data-for="b.err"></output></label><input type="range" id="b-err" data-k="b.err" min="0" max="3" step="0.1"></div>
+        <div class="actions"><label class="switch" for="b-vf"><input type="checkbox" id="b-vf"><span>Keep <i>V</i>/<i>f</i> constant</span></label><button type="button" class="btn primary" id="b-re">Re-measure</button></div>
+      </div>
+      <p class="vf" id="b-vf-out"></p>
+      <div class="warn" id="b-warn" hidden><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20L12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v5M12 18v.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><p id="b-warn-t"></p></div>
+      <p class="note" id="b-sat" hidden></p>
+      <div class="chart-card">
+        <div class="legend">
+          <span class="lk"><span class="k-dot" style="--k:var(--s-m)"></span><span>Measured <i>P</i><sub>core</sub>/<i>f</i></span></span>
+          <span class="lk"><span class="k-line" style="--k:var(--s-m)"></span>Least-squares line (dashed where extrapolated)</span>
+          <span class="lk"><span class="k-area" style="--k:var(--s-h)"></span><span>Hysteresis part <i>C</i><sub>h</sub> (model)</span></span>
+          <span class="lk"><span class="k-area" style="--k:var(--s-e)"></span><span>Eddy part <i>C</i><sub>e</sub><i>f</i> (model)</span></span>
+        </div>
+        <div class="chart" id="chart-b"></div>
+      </div>
+      <p class="fitline" id="b-fit"></p>
+      <div class="res-grid">
+        <div class="tbl-wrap"><table id="tbl-res"><thead><tr><th>Back to 60 Hz</th><th>Model (true)</th><th>From your test</th><th>Error</th></tr></thead><tbody></tbody></table></div>
+        <div class="card2">
+          <h3>Find <i>n</i> with a second run</h3>
+          <p class="sub">Repeat the same frequency sweep at another flux density. <i>C</i><sub>h</sub> changes as <i>B</i><sub>max</sub><sup><i>n</i></sup>, so two runs give <i>n</i> without a datasheet.</p>
+          <div class="ctl"><label for="b-B2"><span><i>B</i><sub>max</sub> in the second run</span><output data-for="b.B2"></output></label><input type="range" id="b-B2" data-k="b.B2" min="0.8" max="1.7" step="0.05"></div>
+          <p class="n-out" id="b-n"></p>
+        </div>
+      </div>
+      <p class="note" id="b-check"></p>
+      <div class="record">
+        <div class="record-head"><h3>Test record</h3><button type="button" class="btn" id="b-copy" data-label="Copy data">Copy data</button></div>
+        <div class="tbl-wrap"><table id="tbl-b"><thead><tr><th>Reading</th><th><i>f</i> [Hz]</th><th><i>V</i> [V]</th><th><i>B</i><sub>max</sub> [T]</th><th><i>P</i><sub>core</sub> measured [W]</th><th><i>P</i><sub>core</sub>/<i>f</i> [J]</th></tr></thead><tbody></tbody></table></div>
+      </div>
+      <div class="try">
+        <h3>Try this</h3>
+        <ul>
+          <li>Set the wattmeter error to ±1 % and press Re-measure a few times. The intercept <i>C</i><sub>h</sub> stays within a few percent; the slope <i>C</i><sub>e</sub> moves much more.</li>
+          <li>With the same error, narrow the range to 50–60 Hz: the slope, and with it the eddy part, becomes much less reliable.</li>
+          <li>Turn off <b>Keep V/f constant</b>: <i>B</i><sub>max</sub> now changes from reading to reading, the points bend, and the separation fails.</li>
+          <li>Raise <i>t</i>: the eddy wedge and the slope grow, while the intercept stays the same.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <p class="foot">Model: Steinmetz hysteresis loss and classical eddy-current loss in thin laminations (Class 05). Defaults: the 50 kVA, 2400:240 V transformer with the assumed core of Class 05, Example 2 (<i>N</i><sub>1</sub> = 480, <i>A</i><sub>c</sub> = 125 cm², <i>l</i><sub>c</sub> = 1.6 m). Saturation, excess eddy loss and losses at the core joints are not modelled, which is why the real OC test reads 186 W instead of the 176 W computed here. The wattmeter error is simulated as a random error within the ± limit.</p>
+</div>
+
+<script>
+(function(){
+'use strict';
+var K = 2*Math.PI/Math.SQRT2;            /* 4.443 in B = V/(4.44 f N Ac) */
+var VR = 2400, FR = 60;
+var DEF = {kh:55, n:1.6, t:0.30, rho:0.48, N1:480, Ac:125, lc:1.6,
+  a:{f:60, v0:20, v1:110, np:6, err:0, seed:11},
+  b:{B:1.5, f0:30, f1:60, np:4, err:0, vf:true, B2:1.3, seed:23}};
+function clone(o){ return JSON.parse(JSON.stringify(o)); }
+var S = clone(DEF), tab = 'a', lastA = null, lastB = null, raf = 0;
+function $(s){ return document.querySelector(s); }
+var MINUS = '−';
+
+/* ---------- formatting ---------- */
+function nf(x,d){
+  if(!isFinite(x)) return '—';
+  if(Math.abs(x) < 0.5*Math.pow(10,-d)) x = 0;
+  return x.toLocaleString('en-US',{minimumFractionDigits:d, maximumFractionDigits:d}).replace('-',MINUS);
+}
+function sig(x,s){
+  if(!isFinite(x)) return '—';
+  if(x === 0) return '0';
+  var d = Math.max(0, Math.min(8, s-1-Math.floor(Math.log10(Math.abs(x)))));
+  return nf(x,d);
+}
+function sciH(x,d){
+  if(!isFinite(x)) return '—';
+  if(x === 0) return '0';
+  var e = Math.floor(Math.log10(Math.abs(x)));
+  return nf(x/Math.pow(10,e),d) + ' × 10<sup>' + e + '</sup>';
+}
+function errPct(est,tru){
+  if(!isFinite(est) || !isFinite(tru) || tru === 0) return '—';
+  var p = (est-tru)/Math.abs(tru)*100;
+  if(Math.abs(p) < 0.05) return '0.0 %';
+  return (p > 0 ? '+' : MINUS) + nf(Math.abs(p),1) + ' %';
+}
+function tickLab(v){ return String(parseFloat(v.toPrecision(3))); }
+
+/* ---------- maths ---------- */
+function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+function linfit(x,y){
+  var n=x.length, sx=0, sy=0, sxx=0, sxy=0;
+  for(var i=0;i<n;i++){ sx+=x[i]; sy+=y[i]; sxx+=x[i]*x[i]; sxy+=x[i]*y[i]; }
+  var slope=(n*sxy-sx*sy)/(n*sxx-sx*sx);
+  return {slope:slope, inter:(sy-slope*sx)/n};
+}
+function niceStep(span,target){
+  var raw=span/target, p=Math.pow(10,Math.floor(Math.log10(raw))), f=raw/p;
+  return (f<1.5?1:f<3?2:f<7?5:10)*p;
+}
+function linTicks(a,b,target){
+  var st=niceStep(b-a,target), out=[];
+  for(var v=Math.ceil(a/st-1e-9)*st; v<=b+st*1e-6; v+=st) out.push(Math.abs(v)<st*1e-6?0:v);
+  return {ticks:out, step:st};
+}
+function logTicks(a,b,narrow){
+  var span=Math.log10(b/a);
+  var mant = span<1.2 ? (narrow?[1,2,3,5]:[1,1.5,2,3,5,7]) : span<2.6 ? [1,2,5] : [1];
+  var out=[];
+  for(var e=Math.floor(Math.log10(a))-1; e<=Math.ceil(Math.log10(b)); e++)
+    for(var j=0;j<mant.length;j++){ var v=mant[j]*Math.pow(10,e); if(v>=a*0.999 && v<=b*1.001) out.push(v); }
+  return out;
+}
+
+/* ---------- transformer model ---------- */
+function coreData(){
+  var Ac=S.Ac*1e-4, Vc=Ac*S.lc;
+  return {Ac:Ac, Vc:Vc, t:S.t*1e-3, ke:Math.PI*Math.PI/(6*S.rho*1e-6), mass:7650*Vc};
+}
+function loss(V,f,c){
+  var B=V/(K*f*S.N1*c.Ac);
+  var Ph=S.kh*f*Math.pow(B,S.n)*c.Vc;
+  var Pe=c.ke*f*f*B*B*c.t*c.t*c.Vc;
+  return {B:B, Ph:Ph, Pe:Pe, P:Ph+Pe};
+}
+function runA(c){
+  var a=S.a, rng=mulberry32(a.seed), pts=[];
+  for(var i=0;i<a.np;i++){
+    var pct=a.v0+(a.v1-a.v0)*i/(a.np-1), V=VR*pct/100, m=loss(V,a.f,c);
+    var e=(2*rng()-1)*a.err/100;
+    pts.push({i:i+1, pct:pct, V:V, B:m.B, Ph:m.Ph, Pe:m.Pe, P:m.P, Pm:m.P*(1+e)});
+  }
+  var fit=linfit(pts.map(function(p){return Math.log(p.V);}), pts.map(function(p){return Math.log(p.Pm);}));
+  return {pts:pts, m:fit.slope, lnk:fit.inter};
+}
+function runB(c,B,seed){
+  var b=S.b, rng=mulberry32(seed), pts=[], Vfix=K*b.f0*S.N1*c.Ac*B;
+  for(var i=0;i<b.np;i++){
+    var f=b.f0+(b.f1-b.f0)*i/(b.np-1);
+    var V=b.vf ? K*f*S.N1*c.Ac*B : Vfix, m=loss(V,f,c);
+    var e=(2*rng()-1)*b.err/100, Pm=m.P*(1+e);
+    pts.push({i:i+1, f:f, V:V, B:m.B, Ph:m.Ph, Pe:m.Pe, P:m.P, Pm:Pm, y:Pm/f, yh:m.Ph/f, ye:m.Pe/f});
+  }
+  var fit=linfit(pts.map(function(p){return p.f;}), pts.map(function(p){return p.y;}));
+  return {pts:pts, Ch:fit.inter, Ce:fit.slope, Vfix:Vfix, B:B};
+}
+
+/* ---------- controls ---------- */
+var OUT = {
+  'kh': function(v){ return nf(v,0)+' J/m³'; },
+  'n': function(v){ return nf(v,2); },
+  't': function(v){ return nf(v,2)+' mm'; },
+  'rho': function(v){ return nf(v,2)+' µΩ·m'; },
+  'a.f': function(v){ return nf(v,0)+' Hz'; },
+  'a.v0': function(v){ return nf(VR*v/100,0)+' V'; },
+  'a.v1': function(v){ return nf(VR*v/100,0)+' V'; },
+  'a.np': function(v){ return nf(v,0); },
+  'a.err': function(v){ return '± '+nf(v,1)+' %'; },
+  'b.B': function(v){ return nf(v,2)+' T'; },
+  'b.f0': function(v){ return nf(v,0)+' Hz'; },
+  'b.f1': function(v){ return nf(v,0)+' Hz'; },
+  'b.np': function(v){ return nf(v,0); },
+  'b.err': function(v){ return '± '+nf(v,1)+' %'; },
+  'b.B2': function(v){ return nf(v,2)+' T'; }
+};
+function getK(k){ var p=k.split('.'); return p[1] ? S[p[0]][p[1]] : S[p[0]]; }
+function setK(k,v){ var p=k.split('.'); if(p[1]) S[p[0]][p[1]]=v; else S[p[0]]=v; }
+function syncOutputs(){
+  document.querySelectorAll('output[data-for]').forEach(function(o){ var k=o.getAttribute('data-for'); o.textContent=OUT[k](getK(k)); });
+  $('#a-v0-h').textContent=nf(S.a.v0,0)+' % of rated voltage';
+  $('#a-v1-h').textContent=nf(S.a.v1,0)+' % of rated voltage';
+}
+function syncInputs(){
+  document.querySelectorAll('input[data-k]').forEach(function(inp){ inp.value=getK(inp.getAttribute('data-k')); });
+  $('#b-vf').checked = S.b.vf;
+  syncOutputs();
+}
+document.querySelectorAll('input[data-k]').forEach(function(inp){
+  inp.addEventListener('input', function(){
+    var v=parseFloat(inp.value);
+    if(!isFinite(v) || (inp.type==='number' && v<=0)) return;
+    setK(inp.getAttribute('data-k'), v);
+    syncOutputs(); schedule();
+  });
+});
+$('#b-vf').addEventListener('change', function(e){ S.b.vf=e.target.checked; schedule(); });
+$('#a-re').addEventListener('click', function(){ S.a.seed++; render(); });
+$('#b-re').addEventListener('click', function(){ S.b.seed++; render(); });
+$('#reset').addEventListener('click', function(){ S=clone(DEF); syncInputs(); render(); });
+
+/* ---------- tabs ---------- */
+var tabs=[$('#tab-a'), $('#tab-b')];
+function setTab(id, focus){
+  tab=id;
+  tabs.forEach(function(t){
+    var on = t.id==='tab-'+id;
+    t.setAttribute('aria-selected', on?'true':'false');
+    t.tabIndex = on?0:-1;
+    $('#'+t.getAttribute('aria-controls')).hidden = !on;
+    if(on && focus) t.focus();
+  });
+  render();
+}
+tabs.forEach(function(t,i){
+  t.addEventListener('click', function(){ setTab(i?'b':'a'); });
+  t.addEventListener('keydown', function(e){
+    if(e.key==='ArrowRight' || e.key==='ArrowLeft'){ e.preventDefault(); setTab(i?'a':'b', true); }
+  });
+});
+
+/* ---------- copy ---------- */
+function copyData(btn, text, table){
+  var label=btn.getAttribute('data-label');
+  function done(msg){ btn.textContent=msg; setTimeout(function(){ btn.textContent=label; }, 2200); }
+  function fallback(){
+    var sel=window.getSelection(), r=document.createRange();
+    sel.removeAllRanges(); r.selectNodeContents(table); sel.addRange(r);
+    done('Table selected: press Ctrl+C');
+  }
+  try{ navigator.clipboard.writeText(text).then(function(){ done('Copied'); }, fallback); }
+  catch(err){ fallback(); }
+}
+$('#a-copy').addEventListener('click', function(){
+  if(!lastA) return;
+  var t='V0 [V]\tB_max [T]\tP0 measured [W]\n'+lastA.pts.map(function(p){ return p.V.toFixed(0)+'\t'+p.B.toFixed(4)+'\t'+p.Pm.toFixed(3); }).join('\n');
+  copyData(this, t, $('#tbl-a'));
+});
+$('#b-copy').addEventListener('click', function(){
+  if(!lastB) return;
+  var t='f [Hz]\tV [V]\tB_max [T]\tP_core measured [W]\tP_core/f [J]\n'+lastB.pts.map(function(p){ return p.f.toFixed(1)+'\t'+p.V.toFixed(1)+'\t'+p.B.toFixed(4)+'\t'+p.Pm.toFixed(3)+'\t'+p.y.toFixed(5); }).join('\n');
+  copyData(this, t, $('#tbl-b'));
+});
+
+/* ---------- chart helpers ---------- */
+function L(xa,ya,xb,yb,cls){ return '<line class="'+cls+'" x1="'+xa.toFixed(1)+'" y1="'+ya.toFixed(1)+'" x2="'+xb.toFixed(1)+'" y2="'+yb.toFixed(1)+'"/>'; }
+function T(x,y,txt,cls,anchor){ return '<text class="'+cls+'" x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'"'+(anchor?' text-anchor="'+anchor+'"':'')+'>'+txt+'</text>'; }
+function tipRows(tip,title,rows){
+  tip.textContent='';
+  var t=document.createElement('div'); t.className='t'; t.textContent=title; tip.appendChild(t);
+  rows.forEach(function(r){
+    var row=document.createElement('div'); row.className='r';
+    var k=document.createElement('span'); k.className='key'; if(r[2]) k.style.setProperty('--k','var('+r[2]+')');
+    var b=document.createElement('b'); b.textContent=r[0];
+    var l=document.createElement('span'); l.className='l'; l.textContent=r[1];
+    row.appendChild(k); row.appendChild(b); row.appendChild(l); tip.appendChild(row);
+  });
+}
+function hover(el, px, build){
+  var svg=el.querySelector('svg'), tip=el.querySelector('.tip'), xh=svg.querySelector('.xhair'), dots=svg.querySelectorAll('.pt.meas');
+  function show(k){
+    dots.forEach(function(d,j){ d.setAttribute('r', j===k?7:5); });
+    xh.setAttribute('x1',px[k]); xh.setAttribute('x2',px[k]); xh.setAttribute('visibility','visible');
+    build(tip,k); tip.hidden=false;
+    var w=tip.offsetWidth, W=el.clientWidth, left=px[k]+14;
+    if(left+w>W) left=px[k]-14-w;
+    tip.style.left=Math.max(0,left)+'px';
+  }
+  function hide(){ dots.forEach(function(d){ d.setAttribute('r',5); }); xh.setAttribute('visibility','hidden'); tip.hidden=true; }
+  function near(e){
+    var r=svg.getBoundingClientRect(), x=(e.clientX-r.left)*(svg.viewBox.baseVal.width/r.width), best=0, bd=1e9;
+    px.forEach(function(v,j){ var d=Math.abs(v-x); if(d<bd){ bd=d; best=j; } });
+    show(best);
+  }
+  svg.addEventListener('pointermove', near);
+  svg.addEventListener('pointerdown', near);
+  svg.addEventListener('pointerleave', hide);
+  svg.querySelectorAll('.hit').forEach(function(h){
+    h.addEventListener('focus', function(){ show(+h.getAttribute('data-k')); });
+    h.addEventListener('blur', hide);
+  });
+}
+function box(el){
+  var W=Math.round(el.clientWidth); if(!W) return null;
+  var H=Math.round(Math.max(W<560?330:290, Math.min(410, W*0.56)));
+  var M={l:62, r:18, t:18, b:54};
+  return {W:W, H:H, M:M, pw:W-M.l-M.r, ph:H-M.t-M.b, narrow:W<560};
+}
+
+/* ---------- chart (a): log-log ---------- */
+function drawA(R,c){
+  var el=$('#chart-a'), g=box(el); if(!g) return;
+  var M=g.M, pw=g.pw, ph=g.ph, P=R.pts, f=S.a.f;
+  var Vmin=P[0].V, Vmax=P[P.length-1].V, gm=Math.sqrt(Vmin*Vmax), V1=gm/Math.SQRT2, V2=gm*Math.SQRT2;
+  var x0=Math.min(Vmin/1.25, V1/1.12), x1=Math.max(Vmax*1.15, V2*1.12);
+  var ref=loss(VR,f,c);
+  function PhV(V){ return ref.Ph*Math.pow(V/VR,S.n); }
+  function PeV(V){ return ref.Pe*Math.pow(V/VR,2); }
+  function fitV(V){ return Math.exp(R.lnk+R.m*Math.log(V)); }
+  var ys=P.map(function(p){return p.Pm;}).concat([PhV(x0),PeV(x0),PhV(x1),PeV(x1),fitV(x0),fitV(x1)]);
+  var y0=Math.min.apply(null,ys)/1.35, y1=Math.max.apply(null,ys)*1.3;
+  function X(v){ return M.l+Math.log(v/x0)/Math.log(x1/x0)*pw; }
+  function Y(v){ return M.t+ph-Math.log(v/y0)/Math.log(y1/y0)*ph; }
+  var s='';
+  logTicks(y0,y1,g.narrow).forEach(function(v){ var y=Y(v); s+=L(M.l,y,M.l+pw,y,'gridline')+T(M.l-8,y+4,tickLab(v),'tick','end'); });
+  logTicks(x0,x1,g.narrow).forEach(function(v){ var x=X(v); s+=L(x,M.t,x,M.t+ph,'gridline')+T(x,M.t+ph+18,tickLab(v),'tick','middle'); });
+  s+=L(M.l,M.t+ph,M.l+pw,M.t+ph,'axisline')+L(M.l,M.t,M.l,M.t+ph,'axisline');
+  s+=T(M.l+pw/2,g.H-12,'Applied voltage V₀ [V], log scale','atitle','middle');
+  s+='<text class="atitle" text-anchor="middle" transform="translate(16 '+(M.t+ph/2).toFixed(1)+') rotate(-90)">Input power P₀ [W], log scale</text>';
+  s+='<defs><clipPath id="clip-a"><rect x="'+M.l+'" y="'+M.t+'" width="'+pw+'" height="'+ph+'"/></clipPath></defs><g clip-path="url(#clip-a)">';
+  s+=L(X(x0),Y(PhV(x0)),X(x1),Y(PhV(x1)),'ln-h')+L(X(x0),Y(PeV(x0)),X(x1),Y(PeV(x1)),'ln-e');
+  s+=L(X(x0),Y(fitV(x0)),X(Vmin),Y(fitV(Vmin)),'ln-fit dash')+L(X(Vmin),Y(fitV(Vmin)),X(Vmax),Y(fitV(Vmax)),'ln-fit')+L(X(Vmax),Y(fitV(Vmax)),X(x1),Y(fitV(x1)),'ln-fit dash');
+  s+='</g>';
+  /* direct labels for the two model lines */
+  var xh=x0*Math.pow(x1/x0, g.narrow?0.03:0.42), xe=x0*Math.pow(x1/x0, g.narrow?0.50:0.56);
+  s+=T(X(xh),Y(PhV(xh))+18,'hysteresis part ∝ V₀ⁿ','ann2','start');
+  s+=T(X(xe),Y(PeV(xe))+18,'eddy part ∝ V₀²','ann2','start');
+  /* slope triangle: V0 doubles, P0 grows by 2^m */
+  var pA=fitV(V1), pB=fitV(V2), xL=X(V1)-8;
+  s+='<path class="tri" d="M'+X(V1).toFixed(1)+' '+Y(pA).toFixed(1)+'V'+Y(pB).toFixed(1)+'H'+X(V2).toFixed(1)+'"/>';
+  s+=T((X(V1)+X(V2))/2,Y(pB)-8,'V₀ × 2','ann2','middle');
+  s+='<text class="ann" text-anchor="end" x="'+xL.toFixed(1)+'" y="'+((Y(pA)+Y(pB))/2-3).toFixed(1)+'"><tspan>P₀ × '+nf(Math.pow(2,R.m),2)+'</tspan><tspan x="'+xL.toFixed(1)+'" dy="16">m = '+nf(R.m,2)+'</tspan></text>';
+  s+=L(0,M.t,0,M.t+ph,'xhair').replace('/>',' visibility="hidden"/>');
+  P.forEach(function(p){ s+='<circle class="pt meas" cx="'+X(p.V).toFixed(1)+'" cy="'+Y(p.Pm).toFixed(1)+'" r="5"/>'; });
+  P.forEach(function(p,k){ s+='<circle class="hit" tabindex="0" data-k="'+k+'" cx="'+X(p.V).toFixed(1)+'" cy="'+Y(p.Pm).toFixed(1)+'" r="14" aria-label="Reading '+p.i+': '+nf(p.V,0)+' volts, '+nf(p.Pm,1)+' watts"/>'; });
+  el.innerHTML='<svg viewBox="0 0 '+g.W+' '+g.H+'" width="'+g.W+'" height="'+g.H+'" role="img" aria-label="Log-log plot of no-load input power against applied voltage. The fitted slope is m = '+nf(R.m,2)+'.">'+s+'</svg><div class="tip" hidden></div>';
+  hover(el, P.map(function(p){ return X(p.V); }), function(tip,k){
+    var p=P[k];
+    tipRows(tip,'Reading '+p.i+' · V₀ = '+nf(p.V,0)+' V',[
+      [nf(p.Pm,1)+' W','P₀, measured','--s-m'],
+      [nf(p.Ph,1)+' W','hysteresis part (model)','--s-h'],
+      [nf(p.Pe,1)+' W','eddy part (model)','--s-e'],
+      [nf(p.B,2)+' T','peak flux density',null]]);
+  });
+}
+
+/* ---------- chart (b): energy per cycle vs f ---------- */
+function drawB(R,c,Cht,Cet){
+  var el=$('#chart-b'), g=box(el); if(!g) return;
+  var M=g.M, pw=g.pw, ph=g.ph, b=S.b, P=R.pts;
+  var xmax=Math.ceil(b.f1*1.1/10)*10, hF, eF, fa, fb;
+  if(b.vf){ hF=function(){ return Cht; }; eF=function(f){ return Cet*f; }; fa=0; fb=xmax; }
+  else { hF=function(f){ return loss(R.Vfix,f,c).Ph/f; }; eF=function(f){ return loss(R.Vfix,f,c).Pe/f; }; fa=b.f0; fb=b.f1; }
+  function fit(f){ return R.Ch+R.Ce*f; }
+  var fs=[]; for(var i=0;i<=48;i++) fs.push(fa+(fb-fa)*i/48);
+  var vals=P.map(function(p){return p.y;}).concat(fs.map(function(f){ return hF(f)+eF(f); }),[fit(0),fit(xmax)]);
+  var lo=Math.min(0,fit(0),fit(xmax)), hiRaw=Math.max.apply(null,vals)*1.1;
+  var st=linTicks(lo,hiRaw,5).step, ymin=Math.floor(lo/st+1e-9)*st, ymax=Math.ceil(hiRaw/st-1e-9)*st;
+  function X(f){ return M.l+f/xmax*pw; }
+  function Y(v){ return M.t+ph-(v-ymin)/(ymax-ymin)*ph; }
+  var s='';
+  linTicks(ymin,ymax,5).ticks.forEach(function(v){ var y=Y(v); s+=L(M.l,y,M.l+pw,y,'gridline')+T(M.l-8,y+4,tickLab(v),'tick','end'); });
+  linTicks(0,xmax,g.narrow?5:8).ticks.forEach(function(v){ var x=X(v); s+=L(x,M.t,x,M.t+ph,'gridline')+T(x,M.t+ph+18,tickLab(v),'tick','middle'); });
+  s+=L(M.l,Y(ymin),M.l+pw,Y(ymin),'axisline')+L(M.l,M.t,M.l,M.t+ph,'axisline');
+  if(ymin<0) s+=L(M.l,Y(0),M.l+pw,Y(0),'axisline');
+  s+=T(M.l+pw/2,g.H-12,'Test frequency f [Hz]','atitle','middle');
+  s+='<text class="atitle" text-anchor="middle" transform="translate(16 '+(M.t+ph/2).toFixed(1)+') rotate(-90)">Energy per cycle P/f [J]</text>';
+  function path(fn){ return fs.map(function(f,j){ return (j?'L':'M')+X(f).toFixed(1)+' '+Y(fn(f)).toFixed(1); }).join(''); }
+  function tot(f){ return hF(f)+eF(f); }
+  s+='<defs><clipPath id="clip-b"><rect x="'+M.l+'" y="'+M.t+'" width="'+pw+'" height="'+ph+'"/></clipPath></defs><g clip-path="url(#clip-b)">';
+  s+='<path class="area-h" d="M'+X(fa).toFixed(1)+' '+Y(0).toFixed(1)+path(hF).replace('M','L')+'L'+X(fb).toFixed(1)+' '+Y(0).toFixed(1)+'Z"/>';
+  s+='<path class="area-e" d="'+path(hF)+fs.slice().reverse().map(function(f){ return 'L'+X(f).toFixed(1)+' '+Y(tot(f)).toFixed(1); }).join('')+'Z"/>';
+  s+='<path class="ln-h" d="'+path(hF)+'"/><path class="ln-e" d="'+path(tot)+'"/>';
+  s+=L(X(0),Y(fit(0)),X(b.f0),Y(fit(b.f0)),'ln-fit dash')+L(X(b.f0),Y(fit(b.f0)),X(b.f1),Y(fit(b.f1)),'ln-fit')+L(X(b.f1),Y(fit(b.f1)),X(xmax),Y(fit(xmax)),'ln-fit dash');
+  s+='</g>';
+  /* intercept: hysteresis energy per cycle */
+  if(R.Ch>0){
+    var bx=X(0)+14, yb0=Y(0), yb1=Y(R.Ch), ym=(yb0+yb1)/2;
+    s+='<path class="bracket" d="M'+(bx-4)+' '+yb0.toFixed(1)+'H'+(bx+4)+'M'+bx+' '+yb0.toFixed(1)+'V'+yb1.toFixed(1)+'M'+(bx-4)+' '+yb1.toFixed(1)+'H'+(bx+4)+'"/>';
+    if(yb0-yb1>34) s+='<text class="ann" x="'+(bx+9)+'" y="'+(ym-2).toFixed(1)+'"><tspan>C<tspan dy="3" font-size="9">h</tspan><tspan dy="-3"> = '+sig(R.Ch,4)+' J</tspan></tspan><tspan class="ann2" x="'+(bx+9)+'" dy="16">'+(b.vf?'intercept: hysteresis':'fitted intercept (not valid)')+'</tspan></text>';
+  }
+  s+='<circle class="pt" cx="'+X(0).toFixed(1)+'" cy="'+Y(fit(0)).toFixed(1)+'" r="5"/>';
+  /* slope label, placed on the side where the line is lower */
+  var fsl=b.f0+0.75*(b.f1-b.f0);
+  s+=T(X(fsl),Y(fit(fsl))-13,(b.vf?'slope C<tspan dy="3" font-size="9">e</tspan><tspan dy="-3"> = '+sig(R.Ce,3)+' J/Hz: eddy</tspan>':'fitted slope = '+sig(R.Ce,3)+' J/Hz'),'ann',R.Ce>=0?'end':'start');
+  if(b.vf){
+    var thick=Y(Cht)-Y(Cht+Cet*b.f1);
+    if(thick>22) s+=T(X(b.f1)-8,Y(Cht+0.5*Cet*b.f1)+4,'eddy part','ann2','end');
+  }
+  s+=L(0,M.t,0,M.t+ph,'xhair').replace('/>',' visibility="hidden"/>');
+  P.forEach(function(p){ s+='<circle class="pt meas" cx="'+X(p.f).toFixed(1)+'" cy="'+Y(p.y).toFixed(1)+'" r="5"/>'; });
+  P.forEach(function(p,k){ s+='<circle class="hit" tabindex="0" data-k="'+k+'" cx="'+X(p.f).toFixed(1)+'" cy="'+Y(p.y).toFixed(1)+'" r="14" aria-label="Reading '+p.i+': '+nf(p.f,0)+' hertz, '+sig(p.y,4)+' joules per cycle"/>'; });
+  el.innerHTML='<svg viewBox="0 0 '+g.W+' '+g.H+'" width="'+g.W+'" height="'+g.H+'" role="img" aria-label="Energy lost per cycle against test frequency. Intercept C_h = '+sig(R.Ch,4)+' joules, slope C_e = '+sig(R.Ce,3)+' joules per hertz.">'+s+'</svg><div class="tip" hidden></div>';
+  hover(el, P.map(function(p){ return X(p.f); }), function(tip,k){
+    var p=P[k];
+    tipRows(tip,'Reading '+p.i+' · '+nf(p.f,0)+' Hz, '+nf(p.V,0)+' V',[
+      [sig(p.y,4)+' J','energy per cycle, measured','--s-m'],
+      [sig(p.yh,4)+' J','hysteresis part (model)','--s-h'],
+      [sig(p.ye,3)+' J','eddy part (model)','--s-e'],
+      [nf(p.Pm,1)+' W','core loss, measured',null],
+      [nf(p.B,2)+' T','peak flux density',null]]);
+  });
+}
+
+/* ---------- tables ---------- */
+function fillTable(sel, rows){
+  var tb=$(sel+' tbody'); tb.textContent='';
+  rows.forEach(function(r){
+    var tr=document.createElement('tr');
+    r.forEach(function(v){ var td=document.createElement('td'); td.textContent=v; tr.appendChild(td); });
+    tb.appendChild(tr);
+  });
+}
+
+/* ---------- render ---------- */
+function renderCore(c){
+  var m=loss(VR,FR,c), sh=m.Ph/m.P;
+  $('#r-B').textContent=nf(m.B,2)+' T';
+  $('#r-Ph').textContent=nf(m.Ph,1)+' W';
+  $('#r-Pe').textContent=nf(m.Pe,1)+' W';
+  $('#r-P').textContent=nf(m.P,1)+' W';
+  $('#bar-h').style.flexGrow=sh; $('#bar-e').style.flexGrow=1-sh;
+  $('#bl-h').textContent='Hysteresis '+nf(100*sh,0)+' %';
+  $('#bl-e').textContent='Eddy currents '+nf(100*(1-sh),0)+' %';
+  $('#geom-out').innerHTML='Core volume V<sub>core</sub> = '+nf(c.Vc,4)+' m³ · iron mass about '+nf(c.mass,0)+' kg';
+}
+function renderA(c){
+  var R=runA(c), a=S.a, mr=loss(VR,a.f,c), top=R.pts[R.pts.length-1].B;
+  lastA=R;
+  $('#a-m').textContent=nf(R.m,2);
+  $('#a-m-s').innerHTML='Between <i>n</i> = '+nf(S.n,2)+' (hysteresis only) and 2 (eddy only)';
+  $('#a-x2').textContent='× '+nf(Math.pow(2,R.m),2);
+  $('#a-share').textContent=nf(100*mr.Pe/mr.P,0)+' %';
+  $('#a-share-s').textContent='At '+nf(a.f,0)+' Hz, from the model. This test alone cannot show it.';
+  var sat=$('#a-sat'); sat.hidden=!(top>1.6);
+  if(top>1.6) sat.textContent='The highest reading reaches '+nf(top,2)+' T. In a real core P₀ rises faster above about 1.6 T because of saturation, which this model does not include.';
+  drawA(R,c);
+  fillTable('#tbl-a', R.pts.map(function(p){ return [p.i, nf(p.V,0), nf(p.pct,0), nf(p.B,3), nf(p.Pm,2), nf(p.Ph,2), nf(p.Pe,2)]; }));
+}
+function renderB(c){
+  var b=S.b, R1=runB(c,b.B,b.seed), R2=runB(c,b.B2,b.seed+977);
+  var Cht=S.kh*Math.pow(b.B,S.n)*c.Vc, Cet=c.ke*b.B*b.B*c.t*c.t*c.Vc, Cht2=S.kh*Math.pow(b.B2,S.n)*c.Vc;
+  var vpf=K*S.N1*c.Ac*b.B;
+  lastB=R1;
+  $('#b-vf-out').innerHTML = b.vf
+    ? 'Every reading uses <b>V/f = '+nf(vpf,1)+' V/Hz</b> ('+nf(vpf/10,2)+' V/Hz on the LV winding): '+R1.pts.map(function(p){ return nf(p.f,0)+' Hz at '+nf(p.V,0)+' V'; }).join(' · ')
+    : 'Every reading uses <b>V = '+nf(R1.Vfix,0)+' V</b>, the voltage that gives '+nf(b.B,2)+' T at '+nf(b.f0,0)+' Hz.';
+  var msgs=[];
+  if(!b.vf) msgs.push('V is not scaled with f, so B<sub>max</sub> falls from '+nf(b.B,2)+' T at '+nf(b.f0,0)+' Hz to '+nf(R1.pts[R1.pts.length-1].B,2)+' T at '+nf(b.f1,0)+' Hz. The points no longer follow one straight line, so the intercept and the slope are not C<sub>h</sub> and C<sub>e</sub>.');
+  if(R1.Ce<=0) msgs.push('The fitted slope is zero or negative, which would mean a negative eddy loss.');
+  if(R1.Ch<=0) msgs.push('The fitted intercept is zero or negative, which would mean a negative hysteresis loss.');
+  $('#b-warn').hidden=!msgs.length;
+  $('#b-warn-t').innerHTML='<b>Check the test.</b> '+msgs.join(' ');
+  var bh=Math.max(b.B,b.B2), sat=$('#b-sat'); sat.hidden=!(bh>1.6);
+  if(bh>1.6) sat.textContent='Above about 1.6 T real silicon steel starts to saturate. This model does not include saturation, so treat results above 1.6 T with care.';
+  $('#b-fit').innerHTML='Least-squares line: <span class="m"><i>P</i><sub>core</sub>/<i>f</i> = '+sig(R1.Ch,4)+(R1.Ce>=0?' + ':' '+MINUS+' ')+sig(Math.abs(R1.Ce),3)+' <i>f</i></span>, so <i>C</i><sub>h</sub> = '+sig(R1.Ch,4)+' J (intercept) and <i>C</i><sub>e</sub> = '+sig(R1.Ce,3)+' J/Hz (slope).';
+  var okN=R1.Ch>0 && R2.Ch>0 && Math.abs(b.B-b.B2)>=0.049;
+  var nMeas=okN ? Math.log(R1.Ch/R2.Ch)/Math.log(b.B/b.B2) : NaN;
+  var nUse=isFinite(nMeas) ? nMeas : S.n;
+  var khT=R1.Ch/(Math.pow(b.B,nUse)*c.Vc), keT=R1.Ce/(b.B*b.B*c.t*c.t*c.Vc);
+  var rows=[
+    ['<i>C</i><sub>h</sub>, hysteresis energy per cycle','J',sig(Cht,4),sig(R1.Ch,4),errPct(R1.Ch,Cht)],
+    ['<i>C</i><sub>e</sub>, eddy coefficient','J/Hz',sig(Cet,3),sig(R1.Ce,3),errPct(R1.Ce,Cet)],
+    ['<i>P</i><sub>h</sub> = 60 <i>C</i><sub>h</sub>','W',nf(60*Cht,1),nf(60*R1.Ch,1),errPct(R1.Ch,Cht)],
+    ['<i>P</i><sub>e</sub> = 60<sup>2</sup> <i>C</i><sub>e</sub>','W',nf(3600*Cet,1),nf(3600*R1.Ce,1),errPct(R1.Ce,Cet)],
+    ['<i>n</i>, from the two runs','',nf(S.n,2),isFinite(nMeas)?nf(nMeas,2):'—',isFinite(nMeas)?errPct(nMeas,S.n):'—'],
+    ['<i>k</i><sub>h</sub> = <i>C</i><sub>h</sub> / (<i>B</i><sup><i>n</i></sup> V<sub>core</sub>)','J/m³',nf(S.kh,1),nf(khT,1),errPct(khT,S.kh)],
+    ['<i>k</i><sub>e</sub> = <i>C</i><sub>e</sub> / (<i>B</i><sup>2</sup> <i>t</i><sup>2</sup> V<sub>core</sub>)','S/m',sciH(c.ke,2),sciH(keT,2),errPct(keT,c.ke)]
+  ];
+  $('#tbl-res tbody').innerHTML=rows.map(function(r){
+    return '<tr><td class="lbl">'+r[0]+(r[1]?' <span class="u">['+r[1]+']</span>':'')+'</td><td>'+r[2]+'</td><td>'+r[3]+'</td><td>'+r[4]+'</td></tr>';
+  }).join('');
+  $('#b-n').innerHTML = okN
+    ? 'Second run at '+nf(b.B2,2)+' T: <i>C</i><sub>h</sub> = '+sig(R2.Ch,4)+' J (model '+sig(Cht2,4)+' J)<br><span class="m"><i>n</i> = ln('+sig(R1.Ch,4)+' / '+sig(R2.Ch,4)+') / ln('+nf(b.B,2)+' / '+nf(b.B2,2)+') = <b>'+nf(nMeas,2)+'</b></span>'
+    : (Math.abs(b.B-b.B2)<0.049 ? 'Choose a second flux density at least 0.05 T away from '+nf(b.B,2)+' T.' : 'The fitted C<sub>h</sub> is not positive, so <i>n</i> cannot be computed. Check the test settings.');
+  $('#b-check').innerHTML='Check: at 60 Hz the two fitted parts add up to '+nf(60*R1.Ch+3600*R1.Ce,1)+' W, and the model gives '+nf(60*Cht+3600*Cet,1)+' W at '+nf(b.B,2)+' T (V = '+nf(K*60*S.N1*c.Ac*b.B,0)+' V). '+(isFinite(nMeas)?'<i>k</i><sub>h</sub> uses the <i>n</i> found in the second run.':'<i>k</i><sub>h</sub> uses the steel value of <i>n</i>, because the second run is not usable.');
+  drawB(R1,c,Cht,Cet);
+  fillTable('#tbl-b', R1.pts.map(function(p){ return [p.i, nf(p.f,0), nf(p.V,0), nf(p.B,3), nf(p.Pm,2), sig(p.y,4)]; }));
+}
+function render(){
+  var c=coreData();
+  renderCore(c);
+  if(tab==='a') renderA(c); else renderB(c);
+}
+function schedule(){ if(raf) return; raf=requestAnimationFrame(function(){ raf=0; render(); }); }
+
+var lastW={a:0, b:0};
+if(window.ResizeObserver){
+  var ro=new ResizeObserver(function(){
+    var wa=$('#chart-a').clientWidth, wb=$('#chart-b').clientWidth;
+    if(wa!==lastW.a || wb!==lastW.b){ lastW.a=wa; lastW.b=wb; schedule(); }
+  });
+  ro.observe($('#chart-a')); ro.observe($('#chart-b'));
+} else {
+  window.addEventListener('resize', schedule);
+}
+
+syncInputs();
+if(location.hash==='#b') setTab('b'); else render();
+})();
+</script>
+
+</body></html>
