@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Máquinas Eléctricas · Scripts de FEMM</title>
+<meta name="description" content="Scripts de FEMM 4.2 de los ejemplos del texto guía de Máquinas Eléctricas. Ing. Francklin Sánchez.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono&display=swap">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#f4f5f2,#101411);--card:light-dark(#fff,#181d19);--ink:light-dark(#1d2620,#e6ebe5);
+  --muted:light-dark(#5b665e,#9fa9a1);--line:light-dark(#dde2db,#2c352e);
+  --green:#1f4d26;--green2:light-dark(#2d6b35,#8fc488);--soft:light-dark(#eaf1e8,#1d2a1f);
+  --display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--body);overflow-x:clip}
+a{color:inherit}
+.top{background:#fff;border-bottom:4px solid #c8102e}
+.top-in{max-width:1040px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.top img{display:block;height:58px;width:auto}
+.top a{font:600 18px/1.2 var(--display);color:#1f4d26;text-decoration:none}
+.top a:hover{text-decoration:underline}
+.hero{background:var(--green);color:#fff}
+.hero-in{max-width:1040px;margin:0 auto;padding:clamp(32px,5vw,56px) 20px}
+.uni{margin:0 0 10px;font-size:15px;color:#cfe3cc}
+h1{margin:0;font:700 clamp(40px,6vw,64px)/.95 var(--display);text-wrap:balance}
+h1 span{display:block;font-weight:500;font-size:.5em;line-height:1.2;color:#cfe3cc;margin-top:10px}
+.prof{margin:18px 0 0;font-size:17px}
+main{max-width:1040px;margin:0 auto;padding:40px 20px 24px}
+.intro{margin:0;max-width:66ch;font-size:17px;color:var(--muted)}
+h2{margin:40px 0 12px;font:600 32px/1.1 var(--display);color:var(--green2)}
+.steps{margin:0;padding-left:1.3em;max-width:70ch}
+.steps li{margin:6px 0}
+code{font:14px var(--mono);background:var(--soft);padding:1px 5px;border-radius:4px}
+.list{display:grid;gap:14px}
+.item{display:grid;grid-template-columns:220px minmax(0,1fr);gap:20px;align-items:center;
+  background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.item img{width:220px;height:auto;border-radius:6px;border:1px solid var(--line);display:block;background:#fff}
+.ley{display:block;font-size:14px;color:var(--muted)}
+.name{display:block;font:600 25px/1.15 var(--display);margin:2px 0 6px}
+.desc{margin:0 0 12px;font-size:15px;color:var(--muted);max-width:62ch}
+.btn{display:inline-block;font-weight:500;font-size:15px;color:#fff;background:var(--green);
+  padding:8px 14px;border-radius:8px;text-decoration:none}
+.btn:hover{background:#2d6b35}
+.btn:focus-visible{outline:3px solid var(--green2);outline-offset:2px}
+.file{display:block;margin-top:8px;font:13px var(--mono);color:var(--muted)}
+footer{max-width:1040px;margin:48px auto 0;padding:20px 20px 40px;border-top:1px solid var(--line);
+  display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px 24px;font-size:14px;color:var(--muted)}
+footer span{text-align:right}
+.flogo{height:44px;width:auto;background:#fff;border-radius:6px;padding:4px 8px}
+@media(max-width:680px){.item{grid-template-columns:minmax(0,1fr)}.item img{width:100%}
+  .top img{height:44px}footer span{text-align:left}}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="top-in">
+    <img src="../img/logo_espe.png" alt="Universidad de las Fuerzas Armadas ESPE" width="554" height="160">
+    <a href="../index.html">← Todas las herramientas</a>
+  </div>
+</div>
+
+<header class="hero">
+  <div class="hero-in">
+    <p class="uni">Material de apoyo del texto guía · Capítulo 1</p>
+    <h1>Scripts de FEMM<span>Las leyes de Maxwell comprobadas por elementos finitos</span></h1>
+    <p class="prof">Ing. <b>Francklin Sánchez</b></p>
+  </div>
+</header>
+
+<main>
+  <p class="intro">Cada ejemplo del libro se resuelve primero a mano, a partir de la ley de Maxwell en forma integral, y luego se comprueba en FEMM. Estos son los scripts que reproducen exactamente el modelo y los números del libro.</p>
+
+  <h2>Cómo usarlos</h2>
+  <ol class="steps">
+    <li>Instale FEMM 4.2, gratuito, desde <a href="https://www.femm.info">www.femm.info</a>.</li>
+    <li>Descargue el script del ejemplo y guárdelo en una carpeta propia.</li>
+    <li>En FEMM: <code>File &gt; Open Lua Script</code> y elija el archivo. El programa dibuja el modelo, lo malla, lo resuelve y abre los resultados.</li>
+    <li>Los números aparecen en la consola de Lua (<code>View &gt; Lua console</code>). Compárelos con la tabla del ejemplo en el libro.</li>
+    <li>Cambie un dato al inicio del script (una corriente, una distancia, el tamaño de la malla) y vuelva a ejecutarlo para ver cómo responde el campo.</li>
+  </ol>
+
+  <h2>Ejemplos</h2>
+  <div class="list">
+    <article class="item">
+      <img src="img/gausse_post.png" alt="Campo eléctrico en el borde de un condensador calculado en FEMM" width="900" height="624" loading="lazy">
+      <div>
+        <span class="ley">Primera ley · Gauss para el campo eléctrico</span>
+        <span class="name">Condensador con una capa de aire</span>
+        <p class="desc">Placas de 20 cm con vidrio de 3 mm y 1 mm de aire a 2 kV. El aire soporta dos tercios de la tensión, y el flujo de D por un contorno cerrado es igual a la carga de la placa.</p>
+        <a class="btn" href="1_gauss_electrica_condensador.lua" download>Descargar script</a>
+        <span class="file">1_gauss_electrica_condensador.lua</span>
+      </div>
+    </article>
+    <article class="item">
+      <img src="img/gaussm_post.png" alt="Líneas de flujo en el extremo de un solenoide calculadas en FEMM" width="900" height="624" loading="lazy">
+      <div>
+        <span class="ley">Segunda ley · Gauss para el campo magnético</span>
+        <span class="name">Por dónde sale el flujo de un solenoide</span>
+        <p class="desc">Modelo axisimétrico de un solenoide de 600 espiras. El flujo que entra por una superficie cerrada sale por su cara lateral y su tapa: el neto es cero.</p>
+        <a class="btn" href="2_gauss_magnetica_solenoide.lua" download>Descargar script</a>
+        <span class="file">2_gauss_magnetica_solenoide.lua</span>
+      </div>
+    </article>
+    <article class="item">
+      <img src="img/faraday_post.png" alt="Campo magnético alrededor de un conductor con corriente alterna calculado en FEMM" width="900" height="624" loading="lazy">
+      <div>
+        <span class="ley">Tercera ley · Faraday</span>
+        <span class="name">Tensión inducida en una espira</span>
+        <p class="desc">Espira abierta junto a un conductor con 100 A a 60 Hz. FEMM entrega la tensión como fasor: 4,14 mV eficaces, adelantada 90° a la corriente.</p>
+        <a class="btn" href="3_faraday_espira.lua" download>Descargar script</a>
+        <span class="file">3_faraday_espira.lua</span>
+      </div>
+    </article>
+    <article class="item">
+      <img src="img/ampere_post.png" alt="Campo magnético de un tubo conductor calculado en FEMM" width="900" height="624" loading="lazy">
+      <div>
+        <span class="ley">Cuarta ley · Ampère</span>
+        <span class="name">Campo de un tubo conductor</span>
+        <p class="desc">Tubo de cobre con 1200 A. El campo es nulo en el hueco, crece en la pared y cae como 1/r afuera; la circulación de H es la corriente encerrada.</p>
+        <a class="btn" href="4_ampere_tubo.lua" download>Descargar script</a>
+        <span class="file">4_ampere_tubo.lua</span>
+      </div>
+    </article>
+    <article class="item">
+      <img src="img/ind_post.png" alt="Flujo en el núcleo con entrehierro de un inductor calculado en FEMM" width="900" height="624" loading="lazy">
+      <div>
+        <span class="ley">Método de elementos finitos</span>
+        <span class="name">El inductor del variador</span>
+        <p class="desc">Núcleo con entrehierro de 0,63 mm y 34 espiras. FEMM da 5,49 mH frente a 4,97 mH del circuito magnético, y muestra por qué: dispersión, efecto de borde y trayectoria real del flujo.</p>
+        <a class="btn" href="5_inductor_variador.lua" download>Descargar script</a>
+        <span class="file">5_inductor_variador.lua</span>
+      </div>
+    </article>
+  </div>
+</main>
+
+<footer>
+  <img class="flogo" src="../img/logo_espe.png" alt="Universidad de las Fuerzas Armadas ESPE" width="554" height="160">
+  <span>Máquinas Eléctricas · Universidad de las Fuerzas Armadas ESPE<br>© 2026 Ing. Francklin Sánchez</span>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,29 @@
+{
+  "title": "Herramientas interactivas y scripts de FEMM para Máquinas Eléctricas",
+  "upload_type": "software",
+  "description": "<p>Material de apoyo del texto guía de la asignatura de Máquinas Eléctricas (Universidad de las Fuerzas Armadas ESPE, Ingeniería Electrónica y Automatización).</p><p>Contiene simulaciones interactivas en HTML (separación de pérdidas en el núcleo, grupos vectoriales de transformadores trifásicos, inductancia y fuerza en un émbolo, campo magnético giratorio) y scripts de FEMM 4.2 que comprueban por elementos finitos los ejemplos del capítulo 1: una comprobación por cada ley de Maxwell y el inductor con entrehierro de un variador.</p><p>Versión en línea: https://majo0001.github.io/maquinas-electricas-espe/</p>",
+  "creators": [
+    {
+      "name": "Sánchez, Francklin",
+      "affiliation": "Universidad de las Fuerzas Armadas ESPE"
+    }
+  ],
+  "license": "cc-by-4.0",
+  "language": "spa",
+  "keywords": [
+    "máquinas eléctricas",
+    "ecuaciones de Maxwell",
+    "elementos finitos",
+    "FEMM",
+    "transformadores",
+    "circuitos magnéticos",
+    "simulación educativa"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://majo0001.github.io/maquinas-electricas-espe/",
+      "relation": "isIdenticalTo",
+      "resource_type": "software"
+    }
+  ]
+}
